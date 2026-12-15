@@ -301,7 +301,12 @@ if (!function_exists('badash_params')) {
      */
     function badash_int64set($field)
     {
-        return '`extractor.base@cus_insight`(' . $field . ", 'get_int64set', '0')";
+        return badash_int64set_pos($field, 0);
+    }
+
+    function badash_int64set_pos($field, $position)
+    {
+        return '`extractor.base@cus_insight`(' . $field . ", 'get_int64set', '" . intval($position) . "')";
     }
 
     function badash_binary_sum($field)
@@ -366,6 +371,100 @@ if (!function_exists('badash_params')) {
             }
         }
         return $rows;
+    }
+
+    /**
+     * 构造 SQL where 条件（文档 2.1.4：条件需要括号表达式）。
+     * $fields 示例：
+     *   array('user' => '`user`', 'action' => array('column' => 'action', 'type' => 'int'))
+     * type 支持 text(contain 模糊)、exact(等值)、int(数值等值)。
+     */
+    function badash_where($params, $fields)
+    {
+        $clauses = array();
+        foreach ($fields as $param => $spec) {
+            $value = badash_param($params, $param, '');
+            if ($value === '' || is_array($value)) {
+                continue;
+            }
+            if (is_array($spec)) {
+                $column = isset($spec['column']) ? $spec['column'] : $param;
+                $kind = isset($spec['type']) ? $spec['type'] : 'text';
+            } else {
+                $column = $spec;
+                $kind = 'text';
+            }
+            if ($kind === 'int') {
+                $number = trim((string)$value);
+                if (!preg_match('/^-?[0-9]+$/', $number)) {
+                    continue;
+                }
+                $clauses[] = '(' . $column . ' = ' . intval($number) . ')';
+            } elseif ($kind === 'exact') {
+                $clauses[] = '(' . $column . " = '" . badash_escape($value) . "')";
+            } else {
+                $clauses[] = '(contain(' . $column . ") = '" . badash_escape($value) . "')";
+            }
+        }
+        if (count($clauses) === 0) {
+            return '';
+        }
+        return ' where ' . implode(' and ', $clauses);
+    }
+
+    /**
+     * 按日期展开（用于没有 time_slice 的日聚合表生成趋势）。
+     */
+    function badash_each_day($start, $end, $max_days)
+    {
+        $days = array();
+        $endTs = strtotime($end . ' 00:00:00');
+        $startTs = strtotime($start . ' 00:00:00');
+        if ($endTs === false || $startTs === false) {
+            return $days;
+        }
+        $max_days = intval($max_days) > 0 ? intval($max_days) : 31;
+        $span = (int)floor(($endTs - $startTs) / 86400) + 1;
+        if ($span > $max_days) {
+            $startTs = $endTs - ($max_days - 1) * 86400;
+        }
+        for ($ts = $startTs; $ts <= $endTs; $ts += 86400) {
+            $days[] = date('Ymd', $ts);
+        }
+        return $days;
+    }
+
+    function badash_daily_series($start, $end, $fetcher, $max_days)
+    {
+        $rows = array();
+        $days = badash_each_day($start, $end, $max_days);
+        foreach ($days as $day) {
+            $value = call_user_func($fetcher, $day);
+            $rows[] = array('date' => $day, 'value' => badash_num($value));
+        }
+        return $rows;
+    }
+
+    function badash_store_root()
+    {
+        static $root = null;
+        if ($root !== null) {
+            return $root;
+        }
+        $root = '';
+        if (function_exists('ldb_require')) {
+            $funcs = ldb_require('api.core.function');
+            if (is_object($funcs) && isset($funcs->ldb_get_store_root)) {
+                $dir = call_user_func($funcs->ldb_get_store_root);
+                if (is_string($dir) && $dir !== '') {
+                    $root = rtrim($dir, '/\\') . '/cus_insight';
+                }
+            }
+        }
+        if ($root === '') {
+            $root = rtrim(sys_get_temp_dir(), '/\\') . '/cus_insight';
+        }
+        return $root;
     }
 
     /**

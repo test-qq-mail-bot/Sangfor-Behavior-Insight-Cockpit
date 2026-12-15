@@ -14,16 +14,26 @@ function badash_top_duration($params)
 {
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
+    $period = badash_allowed(badash_param($params, 'period', '1day'), array('1day', '1week', '1month'), '1day');
+    $where = badash_where($params, array(
+        'user' => '`user`',
+        'site' => 'site',
+        'line' => '`line`',
+        'app' => 'serv',
+        'terminal' => array('column' => 'terminal', 'type' => 'int'),
+        'is_webapp' => array('column' => 'is_webapp', 'type' => 'int'),
+    ));
 
     $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
         . '`user` `key`, serv, ' . badash_binary_sum('seconds') . ' seconds, '
         . badash_binary_sum('up_flux') . ' up_flux, '
         . badash_binary_sum('down_flux') . ' down_flux '
-        . 'from ' . badash_table('user_serv_duration', '1day', $start, $end)
+        . 'from ' . badash_table('user_serv_duration', $period, $start, $end)
+        . $where
         . ' group by `key`, serv order by seconds limit ' . $limit;
     $sql = 'select `key`, serv, i(seconds) seconds, i(up_flux) up_flux, i(down_flux) down_flux from (' . $inner . ')';
 
-    $ret = badash_sql(badash_query_id('top_duration', array($start, $end, $limit)), $sql, false, array());
+    $ret = badash_sql(badash_query_id('top_duration', array($start, $end, $period, $limit)), $sql, false, array());
     if ($ret === null) {
         return null;
     }
@@ -55,7 +65,7 @@ function badash_top_duration($params)
         $rows[$index]['serv_name'] = badash_display_name($servNames, $row['serv']);
     }
 
-    return array('start' => $start, 'end' => $end, 'rows' => $rows);
+    return array('start' => $start, 'end' => $end, 'period' => $period, 'rows' => $rows);
 }
 
 badash_register('badash_top_duration', __FILE__);

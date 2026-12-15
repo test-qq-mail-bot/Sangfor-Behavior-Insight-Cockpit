@@ -13,6 +13,13 @@ function badash_domain_rank($params)
 {
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
+    $period = badash_allowed(badash_param($params, 'period', '1day'), array('1day', '1week', '1month'), '1day');
+    $where = badash_where($params, array(
+        'user' => '`user`',
+        'site' => 'site',
+        'line' => '`line`',
+        'domain' => array('column' => 'domain', 'type' => 'exact'),
+    ));
 
     $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
         . 'domain `key`, ' . badash_binary_sum('total_flux') . ' sort_flux, '
@@ -20,12 +27,13 @@ function badash_domain_rank($params)
         . badash_binary_sum('down_flux') . ' down_flux, '
         . badash_binary_sum('`count`') . ' cnt, '
         . badash_binary_sum('seconds') . ' seconds, distinct_count(`user`) user_cnt '
-        . 'from ' . badash_table('domain_access', '1day', $start, $end)
+        . 'from ' . badash_table('domain_access', $period, $start, $end)
+        . $where
         . ' group by `key` order by sort_flux limit ' . $limit;
     $sql = 'select `key`, i(sort_flux) sort_flux, i(up_flux) up_flux, i(down_flux) down_flux, '
         . 'i(cnt) cnt, i(seconds) seconds, i(user_cnt) user_cnt from (' . $inner . ')';
 
-    $ret = badash_sql(badash_query_id('domain_rank', array($start, $end, $limit)), $sql, false, array());
+    $ret = badash_sql(badash_query_id('domain_rank', array($start, $end, $period, $limit)), $sql, false, array());
     if ($ret === null) {
         return null;
     }
@@ -48,7 +56,7 @@ function badash_domain_rank($params)
         return $a['flux'] < $b['flux'] ? 1 : -1;
     });
 
-    return array('start' => $start, 'end' => $end, 'rows' => $rows);
+    return array('start' => $start, 'end' => $end, 'period' => $period, 'rows' => $rows);
 }
 
 badash_register('badash_domain_rank', __FILE__);

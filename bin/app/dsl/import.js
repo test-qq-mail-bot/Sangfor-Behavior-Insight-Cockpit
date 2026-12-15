@@ -1,6 +1,6 @@
 {
     "launch": {
-        "procedure": "procedure.collect@cus_insight",
+        "procedure": "procedure.import_data@cus_insight",
         "interval": "600",
         "param": {
         }

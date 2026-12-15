@@ -14,16 +14,26 @@ function badash_user_profile($params)
 {
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
+    $where = badash_where($params, array(
+        'user' => '`user`',
+        'risk_type' => 'risk_type',
+    ));
+    $actionWhere = badash_where($params, array(
+        'user' => '`user`',
+        'categories' => 'categories',
+    ));
 
     $riskInner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
         . '`user` `key`, sum(`count`) risk_cnt '
         . 'from ' . badash_table('risk_report', '1day', $start, $end)
+        . $where
         . ' group by `key` order by risk_cnt limit ' . $limit;
     $riskSql = 'select `key`, i(risk_cnt) risk_cnt from (' . $riskInner . ')';
 
     $actionInner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
         . '`user` `key`, ' . badash_binary_sum('`count`') . ' action_cnt '
         . 'from ' . badash_table('action_collect', '1day', $start, $end)
+        . $actionWhere
         . ' group by `key` order by action_cnt limit ' . $limit;
     $actionSql = 'select `key`, i(action_cnt) action_cnt from (' . $actionInner . ')';
 

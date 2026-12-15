@@ -20,9 +20,27 @@ function badash_top_flux($params)
     if ($dim === 'group') {
         $field = '`group`';
         $table = badash_table('group_flux_midtable', $period, $start, $end);
+        $where = badash_where($params, array(
+            'group' => '`group`',
+            'site' => 'site',
+            'line' => '`line`',
+            'app' => 'serv_app',
+            'terminal' => array('column' => 'terminal', 'type' => 'int'),
+            'action' => array('column' => 'action', 'type' => 'int'),
+            'is_webapp' => array('column' => 'is_webapp', 'type' => 'int'),
+        ));
     } else {
         $field = '`user`';
         $table = badash_table('flux_duration_action', $period, $start, $end);
+        $where = badash_where($params, array(
+            'user' => '`user`',
+            'site' => 'site',
+            'line' => '`line`',
+            'app' => 'serv_app',
+            'terminal' => array('column' => 'terminal', 'type' => 'int'),
+            'action' => array('column' => 'action', 'type' => 'int'),
+            'is_webapp' => array('column' => 'is_webapp', 'type' => 'int'),
+        ));
     }
 
     $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
@@ -30,7 +48,7 @@ function badash_top_flux($params)
         . badash_binary_sum('up_flux') . ' up_flux, '
         . badash_binary_sum('down_flux') . ' down_flux, '
         . badash_binary_sum('`count`') . ' cnt '
-        . 'from ' . $table . ' group by `key` order by sort_flux limit ' . $limit;
+        . 'from ' . $table . $where . ' group by `key` order by sort_flux limit ' . $limit;
     $sql = 'select `key`, i(sort_flux) sort_flux, i(up_flux) up_flux, i(down_flux) down_flux, i(cnt) cnt from (' . $inner . ')';
 
     $query = badash_query_id('top_flux', array($start, $end, $period, $dim, $limit));

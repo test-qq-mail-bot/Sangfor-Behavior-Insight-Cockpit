@@ -1282,3 +1282,162 @@ pre {
         grid-template-columns: 1fr;
     }
 }
+
+/* Toolbar & filters */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.toolbar-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-host:empty {
+    display: none;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfdff;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.filter-field input,
+.filter-field select,
+.sql-desc-bar select,
+.sql-desc-bar input {
+    min-width: 120px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 9px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 12px;
+    outline: none;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.filter-field input:focus,
+.filter-field select:focus,
+.sql-desc-bar select:focus,
+.sql-desc-bar input:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .12);
+}
+
+.filter-reset {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+}
+
+.table-export {
+    padding: 6px 11px;
+    font-size: 12px;
+}
+
+table.data td a {
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    word-break: break-all;
+}
+
+table.data td a:hover {
+    color: #1d4ed8;
+}
+
+/* Utility blocks */
+.preview-box {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f8fafc;
+    color: var(--ink);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
+    overflow: auto;
+}
+
+.note-box {
+    padding: 11px 14px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.subsection-title {
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sql-desc-bar {
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.filter-label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.sql-summary {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.sql-used {
+    margin-top: 8px;
+    max-height: 150px;
+}
+
+@media (max-width: 760px) {
+    .filter-bar {
+        width: 100%;
+    }
+
+    .filter-field {
+        flex: 1 1 140px;
+    }
+
+    .filter-field input,
+    .filter-field select {
+        width: 100%;
+    }
+
+    .sql-desc-bar {
+        flex-wrap: wrap;
+    }
+}
