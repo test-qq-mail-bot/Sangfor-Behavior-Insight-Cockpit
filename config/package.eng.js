@@ -8,8 +8,8 @@
     },
     "description": "A full-featured dashboard built on mdd midtables of the Behavior Awareness System: traffic and duration ranking, flow trend, domain and HTTP protocol analysis, web behavior, terminal access, risk terminals and user profile. Supports JSON import, view generation and schema inspection.",
     "author": "cus_insight team",
-    "size": "211K",
-    "last_modify": "2026-12-15 20:00:00",
+    "size": "215K",
+    "last_modify": "2026-12-15 17:40:00",
     "logo": "./img/logo.png",
     "background": "./img/app_bg.jpg",
     "color": "#3b82f6",
@@ -21,6 +21,7 @@
     ],
     "history": [],
     "update_log": [
+        "20261215-V5: show raw enum values with Chinese annotations in tables, filters, charts and CSV exports for behavior categories, email types, IM tools, send types, HTTP protocols and risk types/contents",
         "20261215-V4: add group flow trend, channel flow trend, web access trend, behavior trend, behavior summary, user active days and 5-minute duration distribution pages and APIs",
         "20261215-V4: rankings support day/week/month periods and filters for user, group, site, line, app, terminal, action and risk level",
         "20261215-V4: split behavior rankings by email/IM/keyword/send/file type; add IM user and session detail views; add original post links and IDs to BBS rankings",

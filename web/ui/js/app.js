@@ -42,6 +42,347 @@
     var PERIOD_TREND = [['5min', '5 分钟'], ['1hour', '1 小时'], ['4hour', '4 小时']];
     var ACTION_OPTIONS = [['', '全部'], ['0', '允许(0)'], ['1', '拒绝(1)']];
 
+    var CATEGORY_ZH = {
+        '/WEB_REQUEST/': '网站请求',
+        '/OUT_FILE/': '外发文件',
+        '/FORUM/POST/': '论坛发帖',
+        '/M_BLOG/': '微博发帖',
+        '/IM_SEND/': '聊天发送',
+        '/IM_RECV/': '聊天接收',
+        '/MAIL_SEND/': '邮件发送',
+        '/MAIL_RECV/': '邮件接收',
+        '/WEB_REQUEST/SEARCH_KEYWORD/': '搜索关键字',
+        '/WEB_REQUEST/OUT_FILE/': '网页上传文件'
+    };
+
+    var EMAILTYPE_ZH = {
+        'mail_recv': '接收邮件',
+        'mail_send': '发送邮件',
+        'web_mail': '网页邮件'
+    };
+
+    var SENDTYPE_ZH = {
+        'upfile_http': 'HTTP上传文件',
+        'upfile_ftp': 'FTP上传',
+        'upfile_wechat': '微信传文件',
+        'upfile_wechatweb': '微信 Web版传文件',
+        'upfile_qq': 'QQ传文件',
+        'upfile_wecom': '企业微信传文件',
+        'upfile_wecomweb': '企业微信 Web版传文件',
+        'upfile_dingtalk': '钉钉传文件',
+        'upfile_dingtalkweb': '钉钉 Web版传文件',
+        'upfile_feishu': '飞书传文件',
+        'upfile_feishuweb': '飞书 Web版传文件',
+        'upfile_tencentqidian': '腾讯企点传文件',
+        'upfile_tencentqidianweb': '腾讯企点 Web版传文件',
+        'upfile_tim': 'TIM传文件',
+        'upfile_pocketassistant': '口袋助理传文件',
+        'upfile_pocketassistantweb': '口袋助理 Web版传文件',
+        'upfile_viber': 'Viber传文件',
+        'upfile_viberweb': 'Viber Web版传文件',
+        'upfile_skype': 'Skype传文件',
+        'upfile_zalo': 'Zalo传文件',
+        'upfile_zaloweb': 'Zalo Web版传文件',
+        'upfile_teams': 'Teams传文件',
+        'upfile_teamsweb': 'Teams Web版传文件',
+        'upfile_skypeforbusiness': 'Skype企业版传文件',
+        'upfile_skypeforbusinessweb': 'Skype企业版 Web版传文件',
+        'upfile_aliwangwang': '阿里旺旺传文件',
+        'upfile_aliwangwangweb': '阿里旺旺 Web版传文件',
+        'upfile_aliworkbench': '千牛传文件',
+        'upfile_aliworkbenchweb': '千牛 Web版传文件',
+        'upfile_welink': 'WeLink传文件',
+        'upfile_line': 'Line传文件',
+        'upfile_whatsapp': 'WhatsApp传文件',
+        'upfile_whatsappweb': 'WhatsApp Web版传文件',
+        'upfile_foxmail': 'Foxmail客户端传文件',
+        'upfile_outlook': 'Outlook客户端传文件',
+        'upfile_outlookweb': 'Outlook Web版传文件',
+        'upfile_163qiyeemailweb': '163企业邮箱 Web版传文件',
+        'upfile_qqemailweb': 'QQ邮箱传文件',
+        'upfile_gmailmailweb': 'Gmail邮箱传文件',
+        'upfile_exchangeemailweb': 'Exchange邮箱 Web版传文件',
+        'upfile_baidunetdisk': '百度网盘传文件',
+        'upfile_baidunetdiskweb': '百度网盘 Web版传文件',
+        'upfile_wpsoffice': 'WPS Office传文件',
+        'upfile_office365web': 'Office365 Web版传文件',
+        'upfile_word': 'Word传文件',
+        'upfile_udisk': 'U盘及移动硬盘传文件',
+        'upfile_printer': '打印机',
+        'upfile_custom': '自定义应用传文件',
+        'upfile_mailmaster': '网易邮箱大师客户端传文件',
+        'upfile_coremail': 'CoreMail客户端传文件',
+        'upfile_alimail': '阿里邮箱客户端传文件',
+        'upfile_thurnderbird': 'ThunderBird客户端传文件',
+        'upfile_mailmasterweb': '网易邮箱传文件',
+        'upfile_189emailweb': '189邮箱传文件',
+        'upfile_139emailweb': '139邮箱传文件',
+        'upfile_126emailweb': '126邮箱传文件',
+        'upfile_yeahemailweb': 'Yeah邮箱传文件',
+        'upfile_sinaemailweb': '新浪邮箱传文件',
+        'upfile_icloudmailweb': 'iCloud邮箱传文件',
+        'upfile_sohumailweb': '搜狐邮箱传文件',
+        'upfile_yahoomailweb': '雅虎邮箱传文件',
+        'upfile_21cnmailweb': '21CN邮箱传文件',
+        'upfile_263mailweb': '263邮箱传文件',
+        'upfile_aliyunmailweb': '阿里云邮箱传文件',
+        'upfile_aolmailweb': 'AOL邮箱传文件',
+        'upfile_dingtalkmailweb': '钉钉邮箱传文件',
+        'upfile_hotmailmailweb': 'Hotmail邮箱传文件',
+        'upfile_tommailweb': 'TOM邮箱传文件',
+        'upfile_emclient': 'eM Client 客户端传文件',
+        'upfile_alimailweb': '阿里邮箱 Web版传文件',
+        'upfile_alibabaclouddrive': '阿里云盘传文件',
+        'upfile_alibabaclouddriveenterpriseedition': '阿里云盘企业版传文件',
+        'upfile_alibabaclouddriveweb': '阿里云盘 Web版传文件',
+        'upfile_alibabaclouddriveenterpriseeditionweb': '阿里云盘企业版 Web版传文件',
+        'upfile_360securityclouddisk': '360安全云盘传文件',
+        'upfile_tianyiclouddisk': '天翼云网盘传文件',
+        'upfile_tianyiclouddiskweb': '天翼云网盘 Web版传文件',
+        'upfile_nutstore': '坚果云传文件',
+        'upfile_nutstoreweb': '坚果云 Web版传文件',
+        'upfile_lenovoenterpriseclouddisk': '联想企业云盘传文件',
+        'upfile_lenovoenterpriseclouddiskweb': '联想企业云盘 Web版传文件',
+        'upfile_quarkclouddrive': '夸克网盘传文件',
+        'upfile_quarkclouddriveweb': '夸克网盘 Web版传文件',
+        'upfile_thunderboltclouddisk': '迅雷云盘传文件',
+        'upfile_thunderboltclouddiskweb': '迅雷云盘 Web版传文件',
+        'upfile_onedrive': 'Microsoft OneDrive传文件',
+        'upfile_icloud': 'iCloud传文件',
+        'upfile_icloudweb': 'iCloud Web版传文件',
+        'upfile_115lifeweb': '115生活 Web版传文件',
+        'upfile_lanzouweb': '蓝奏云 Web版传文件',
+        'upfile_weiyunweb': '微云 Web版传文件',
+        'upfile_dropboxweb': 'DropBox Web版传文件',
+        'upfile_googledriveweb': 'Google Drive Web版传文件',
+        'upfile_huaweicloudweb': '华为云 Web版传文件',
+        'upfile_huatudsm': '华途DSM传文件',
+        'upfile_ip-guard': 'IP-guard传文件',
+        'upfile_wpsofficeweb': 'WPS Office Web版传文件',
+        'upfile_shimo': '石墨文档传文件',
+        'upfile_shimoweb': '石墨文档 Web版传文件',
+        'upfile_yuque': '语雀文档传文件',
+        'upfile_yuqueweb': '语雀文档 Web版传文件',
+        'upfile_tencentdocs': '腾讯文档传文件',
+        'upfile_tencentdocsweb': '腾讯文档 Web版传文件',
+        'upfile_vdiclinet': 'VDI 客户端传文件',
+        'upfile_powerpoint': 'PowerPoint传文件',
+        'upfile_excel': 'Excel传文件',
+        'upfile_youdaocloudnotes': '有道云笔记传文件',
+        'upfile_youdaocloudnotesweb': '有道云笔记 Web版传文件',
+        'upfile_evernote': '印象笔记传文件',
+        'upfile_evernoteweb': '印象笔记 Web版传文件',
+        'upfile_wiznote': '为知笔记传文件',
+        'upfile_wiznoteweb': '为知笔记 Web版传文件',
+        'upfile_microsoftonenote': 'Microsoft OneNote传文件',
+        'upfile_flomo': 'Flomo卡片笔记传文件',
+        'upfile_flomoweb': 'Flomo卡片笔记 Web版传文件',
+        'upfile_wolai': 'wolai笔记传文件',
+        'upfile_wolaiweb': 'wolai笔记 Web版传文件',
+        'upfile_notion': 'Notion传文件',
+        'upfile_notionweb': 'Notion Web版传文件',
+        'upfile_zoom': 'Zoom传文件',
+        'upfile_tencentmeeting': '腾讯会议传文件',
+        'upfile_xylink': '小鱼易连传文件',
+        'upfile_voovmeeting': '腾讯会议国际版传文件',
+        'upfile_amazonchime': 'Amazon Chime传文件',
+        'upfile_ciscowebex': 'Cisco Webex传文件',
+        'upfile_ciscowebexweb': 'Cisco Webex Web版传文件',
+        'upfile_googlemeeting': 'Google Meeting Web版传文件',
+        'upfile_voovmeetingweb': 'VooV Meeting Web版传文件',
+        'upfile_filezilla': 'FileZilla传文件',
+        'upfile_xftp': 'Xftp传文件',
+        'upfile_winscp': 'WinSCP传文件',
+        'upfile_mstsc': 'Mstsc传文件',
+        'upfile_todesk': 'ToDesk传文件',
+        'upfile_sunloginclient': '向日葵远程控制传文件',
+        'upfile_anydesk': 'AnyDesk传文件',
+        'upfile_xshell': 'Xshell传文件',
+        'upfile_mobaxterm': 'MobaXterm传文件',
+        'upfile_googlechrome': 'Google Chrome传文件',
+        'upfile_microsoftedge': 'Microsoft Edge传文件',
+        'upfile_firefox': '火狐浏览器传文件',
+        'upfile_qqbrowser': 'QQ浏览器传文件',
+        'upfile_internetexplorer': 'IE浏览器传文件',
+        'upfile_sogouexplorer': '搜狗浏览器传文件',
+        'upfile_liebaoexplorer': '猎豹浏览器传文件',
+        'upfile_maxthon': '傲游浏览器传文件',
+        'upfile_aschrome': '类Chrome浏览器传文件',
+        'upfile_360explorer': '360安全浏览器传文件',
+        'upfile_360chrome': '360极速浏览器传文件',
+        'upfile_deepseekweb': 'DeepSeek Web版传文件',
+        'upfile_chatgptweb': 'ChatGPT Web版传文件',
+        'upfile_kimichatweb': 'Kimichat Web版传文件',
+        'upfile_doubao': '豆包传文件',
+        'upfile_doubaoweb': '豆包 Web版传文件',
+        'upfile_tongyiqianwenweb': '通义千问 Web版传文件',
+        'upfile_hailuoaiweb': '海螺 AI Web版传文件',
+        'upfile_chatglmweb': '智谱清言 Web版传文件',
+        'upfile_iflytekspark': '讯飞星火传文件',
+        'upfile_iflyteksparkweb': '讯飞星火 Web版传文件',
+        'upfile_baichuanaiweb': '百川智脑 Web版传文件',
+        'upfile_erniebotweb': '文心一言 Web版传文件',
+        'upfile_whispertranscribeweb': 'WhisperTranscribe Web版传文件',
+        'upfile_lovelablabsweb': 'Lovable Labs Web版传文件',
+        'upfile_supabaseaiweb': 'Supabase AI Web版传文件',
+        'upfile_veo3aiweb': 'Veo 3 AI Web版传文件',
+        'upfile_canvaiweb': 'Canva AI Web版传文件',
+        'upfile_openartaiweb': 'OpenArt AI Web版传文件',
+        'upfile_figaprofessionalaiweb': 'Figma Professional AI Web版传文件',
+        'upfile_gammaaiweb': 'Gamma AI Web版传文件',
+        'upfile_claudeaiweb': 'Claude AI Web版传文件',
+        'upfile_googlegeminiaiweb': 'Google Gemini AI Web版传文件',
+        'upfile_copilotaiweb': 'Copilot AI Web版传文件',
+        'upfile_grokaiweb': 'Grok AI Web版传文件',
+        'upfile_git': 'Git传文件'
+    };
+
+    var IM_TOOL_ZH = {
+        '1745869726': '网络侧应用',
+        '2280760705': 'MSN',
+        '2125814356': '雅虎通',
+        '2459007459': 'Google-talk',
+        '413291356': '移动飞信',
+        '4025321117': 'WebQQ',
+        '4042287821': '微信网页版',
+        '442179936': '企业QQ&企点',
+        '3929913843': 'Web-MSN',
+        '2752806093': '终端侧应用',
+        '79487742': '微信',
+        '3497105270': '微信 Web版',
+        '3317314584': 'QQ',
+        '777601336': '企业微信',
+        '2698709994': '企业微信 Web版',
+        '1193570770': '钉钉',
+        '2475528545': '钉钉 Web版',
+        '3037707220': '飞书',
+        '253604722': '飞书 Web版',
+        '4216775975': '腾讯企点',
+        '133268235': '腾讯企点 Web版',
+        '1293331056': 'TIM',
+        '2361121228': '口袋助理',
+        '240070904': '口袋助理 Web版',
+        '713588153': 'Viber',
+        '3404602363': 'Viber Web版',
+        '3514529313': 'Skype',
+        '89751898': 'Zalo',
+        '216488802': 'Zalo Web版',
+        '2584344199': 'Teams',
+        '1399625586': 'Teams Web版',
+        '2496406980': 'Skype企业版',
+        '70772164': 'Skype企业版 Web版',
+        '2854522930': '阿里旺旺',
+        '862581771': '阿里旺旺 Web版',
+        '3626900901': '千牛',
+        '3203882335': '千牛 Web版',
+        '2637969772': 'WeLink',
+        '2900054845': 'Line',
+        '2899007231': 'WhatsApp',
+        '317284916': 'WhatsApp Web版'
+    };
+
+    var HTTPTYPE_ZH = {
+        'HTTPS': '加密网页',
+        'HTTP': '普通网页',
+        'HTTP_GET': '获取网页',
+        'HTTP_POST': '提交网页',
+        'HTTP_DOWN_FILE': '下载文件',
+        'HTTP_POST_FILE': '上传文件',
+        'HTTP_OTHER': '其他网页协议'
+    };
+
+    var RISK_TYPE_ZH = {
+        '/BEHAVIOR_FEATURE/': '行为特征'
+    };
+
+    function annotateLabel(value, map) {
+        var text = value === undefined || value === null ? '' : String(value);
+        if (!text) {
+            return text;
+        }
+        if (Object.prototype.hasOwnProperty.call(map, text)) {
+            return text + '(' + map[text] + ')';
+        }
+        return text;
+    }
+
+    function annotateCategories(value) {
+        return annotateLabel(value, CATEGORY_ZH);
+    }
+
+    function annotateEmailType(value) {
+        return annotateLabel(value, EMAILTYPE_ZH);
+    }
+
+    function annotateSendType(value) {
+        return annotateLabel(value, SENDTYPE_ZH);
+    }
+
+    function annotateHttpType(value) {
+        return annotateLabel(value, HTTPTYPE_ZH);
+    }
+
+    function annotateChatype(value) {
+        var text = value === undefined || value === null ? '' : String(value);
+        if (!text) {
+            return text;
+        }
+        if (Object.prototype.hasOwnProperty.call(IM_TOOL_ZH, text)) {
+            return text + '(' + IM_TOOL_ZH[text] + ')';
+        }
+        if (text.charAt(0) === '/' && text.charAt(text.length - 1) === '/') {
+            var parts = text.split('/');
+            for (var i = 1; i < parts.length - 1; i++) {
+                var id = parts[i];
+                if (id && Object.prototype.hasOwnProperty.call(IM_TOOL_ZH, id)) {
+                    parts[i] = id + '(' + IM_TOOL_ZH[id] + ')';
+                }
+            }
+            return parts.join('/');
+        }
+        return text;
+    }
+
+    function annotateRiskType(value) {
+        return annotateLabel(value, RISK_TYPE_ZH);
+    }
+
+    function annotateRiskContent(value) {
+        var text = value === undefined || value === null ? '' : String(value);
+        if (!text) {
+            return text;
+        }
+        if (text.indexOf('/BEHAVIOR_FEATURE/') === 0) {
+            return '/BEHAVIOR_FEATURE/(行为特征)' + text.slice('/BEHAVIOR_FEATURE/'.length);
+        }
+        return annotateLabel(text, RISK_TYPE_ZH);
+    }
+
+    function annotateByDim(value, dim) {
+        if (dim === 'categories') {
+            return annotateCategories(value);
+        }
+        if (dim === 'emailtype') {
+            return annotateEmailType(value);
+        }
+        if (dim === 'chatype') {
+            return annotateChatype(value);
+        }
+        if (dim === 'sendtype') {
+            return annotateSendType(value);
+        }
+        return value === undefined || value === null ? '' : String(value);
+    }
+
+    function annotationFormatter(annotator) {
+        return function (value) {
+            if (value === undefined || value === null || value === '') {
+                return '-';
+            }
+            return annotator(value);
+        };
+    }
+
     var panel = null;
     var statusEl = null;
 
@@ -1156,6 +1497,9 @@
                         if (label === undefined || label === null || label === '') {
                             label = row.name || row.user_name || row.title || row.key || '';
                         }
+                        if (typeof cfg.chartLabelFormat === 'function') {
+                            label = cfg.chartLabelFormat(label, chipState, row);
+                        }
                         return { label: String(label), value: row[chartValue] };
                     });
                     renderChart(body, 'bar', chartRows, { formatValue: cfg.chartFormat || chartCount });
@@ -1630,8 +1974,13 @@
                 { key: 'filetype', label: '文件类型', placeholder: '如 文本文件' }
             ],
             columns: function (data, chipState) {
+                var isHttpType = chipState.group !== 'filetype';
                 return [
-                    { key: 'key', label: chipState.group === 'filetype' ? '文件类型' : '协议' },
+                    {
+                        key: 'key',
+                        label: isHttpType ? '协议' : '文件类型',
+                        format: isHttpType ? annotationFormatter(annotateHttpType) : undefined
+                    },
                     { key: 'flux', label: '总流量', num: true, format: bytes },
                     { key: 'up_flux', label: '上行', num: true, format: bytes },
                     { key: 'down_flux', label: '下行', num: true, format: bytes },
@@ -1640,6 +1989,9 @@
             },
             chartValue: 'flux',
             chartLabel: 'key',
+            chartLabelFormat: function (value, chipState) {
+                return chipState.group === 'filetype' ? value : annotateHttpType(value);
+            },
             chartFormat: chartBytes,
             sortKey: 'flux',
             exportName: 'http_type.csv'
@@ -1741,12 +2093,22 @@
                 clear(detailBody);
                 var rows = data.rows || [];
                 renderChart(detailBody, 'bar', rows.slice(0, 10).map(function (row) {
-                    return { label: row.key || '-', value: row.cnt };
+                    return { label: annotateByDim(row.key || '-', detailDim), value: row.cnt };
                 }), { formatValue: chartCount });
                 var holder = el('div');
-                var columns = [{ key: 'key', label: DIM_LABELS[detailDim] || '维度值' }];
+                var columns = [{
+                    key: 'key',
+                    label: DIM_LABELS[detailDim] || '维度值',
+                    format: annotationFormatter(function (value) {
+                        return annotateByDim(value, detailDim);
+                    })
+                }];
                 if (detailDim !== 'categories') {
-                    columns.push({ key: 'categories', label: '行为类别' });
+                    columns.push({
+                        key: 'categories',
+                        label: '行为类别',
+                        format: annotationFormatter(annotateCategories)
+                    });
                 }
                 columns.push(
                     { key: 'cnt', label: '次数', num: true, format: num },
@@ -1820,7 +2182,10 @@
                 clear(summaryBody);
                 var rows = data.rows || [];
                 renderChart(summaryBody, 'bar', rows.slice(0, 10).map(function (row) {
-                    return { label: summaryDim === 'user' ? (row.user_name || row.key) : (row.key || '-'), value: row.cnt };
+                    var label = summaryDim === 'user'
+                        ? (row.user_name || row.key)
+                        : annotateCategories(row.key || '-');
+                    return { label: label, value: row.cnt };
                 }), { formatValue: chartCount });
                 var holder = el('div');
                 var columns = summaryDim === 'user'
@@ -1831,7 +2196,11 @@
                         { key: 'category_cnt', label: '行为类别数', num: true, format: num }
                     ]
                     : [
-                        { key: 'key', label: '行为类别' },
+                        {
+                            key: 'key',
+                            label: '行为类别',
+                            format: annotationFormatter(annotateCategories)
+                        },
                         { key: 'cnt', label: '行为次数', num: true, format: num },
                         { key: 'user_cnt', label: '用户数', num: true, format: num }
                     ];
@@ -1881,7 +2250,7 @@
             ],
             columns: [
                 { key: 'title', label: '帖子标题' },
-                { key: 'categories', label: '类别' },
+                { key: 'categories', label: '类别', format: annotationFormatter(annotateCategories) },
                 {
                     key: 'bbs_url',
                     label: '原帖链接',
@@ -1927,13 +2296,21 @@
                 if (chipState.dim === 'session') {
                     return [
                         { key: 'user_name', label: '用户' },
-                        { key: 'chatype', label: '通讯工具' },
+                        {
+                            key: 'chatype',
+                            label: '通讯工具',
+                            format: annotationFormatter(annotateChatype)
+                        },
                         { key: 'session', label: '会话' },
                         { key: 'cnt', label: '会话次数', num: true, format: num }
                     ];
                 }
                 return [
-                    { key: 'key', label: '通讯工具' },
+                    {
+                        key: 'key',
+                        label: '通讯工具',
+                        format: annotationFormatter(annotateChatype)
+                    },
                     { key: 'cnt', label: '会话次数', num: true, format: num },
                     { key: 'user_cnt', label: '用户数', num: true, format: num },
                     { key: 'session_cnt', label: '会话数', num: true, format: num }
@@ -1941,6 +2318,9 @@
             },
             chartValue: function (chipState) { return chipState.dim === 'session' ? '' : 'cnt'; },
             chartLabel: function (chipState) { return chipState.dim === 'user' ? 'user_name' : 'key'; },
+            chartLabelFormat: function (value, chipState) {
+                return chipState.dim === 'chatype' ? annotateChatype(value) : value;
+            },
             chartFormat: chartCount,
             sortKey: 'cnt',
             exportName: 'im_rank.csv'
@@ -2029,7 +2409,7 @@
             ],
             columns: [
                 { key: 'key', label: '威胁名称' },
-                { key: 'risk_type', label: '风险类型' },
+                { key: 'risk_type', label: '风险类型', format: annotationFormatter(annotateRiskType) },
                 { key: 'risk_level', label: '风险等级' },
                 { key: 'cnt', label: '次数', num: true, format: num },
                 { key: 'user_cnt', label: '用户数', num: true, format: num }
@@ -2095,13 +2475,14 @@
                 { key: 'risk_type', label: '风险类别', placeholder: '风险类别关键字' }
             ],
             columns: [
-                { key: 'risk_type', label: '风险类别' },
-                { key: 'risk_content', label: '风险内容' },
+                { key: 'risk_type', label: '风险类别', format: annotationFormatter(annotateRiskType) },
+                { key: 'risk_content', label: '风险内容', format: annotationFormatter(annotateRiskContent) },
                 { key: 'cnt', label: '次数', num: true, format: num },
                 { key: 'user_cnt', label: '用户数', num: true, format: num }
             ],
             chartValue: 'cnt',
             chartLabel: 'risk_content',
+            chartLabelFormat: annotateRiskContent,
             chartFormat: chartCount,
             sortKey: 'cnt',
             exportName: 'risk_report.csv'

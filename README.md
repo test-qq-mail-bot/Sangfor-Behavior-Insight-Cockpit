@@ -1,7 +1,7 @@
 # cus_insight 行为洞察驾驶舱
 
 依据《自定义应用开发说明文档》（深信服行为感知系统 BA）实现，接口与目录结构对照示例应用 `cus_demo`。
-应用 id：`cus_insight`（满足 `cus_` + 4~28 位小写字母约定）。当前版本：`20261215-V4`。
+应用 id：`cus_insight`（满足 `cus_` + 4~28 位小写字母约定）。当前版本：`20261215-V5`。
 
 ## 一、功能
 
@@ -31,6 +31,10 @@
 | SQL 调试 | `app.meta.query` | 只读 SELECT / EXPLAIN / DESC（文档 2.1.4、3.3） |
 | 表结构 | `app.meta.schema` / `app.meta.tables` | desc / 文档 2.1.5 |
 | 定时任务 | `crond.collect@cus_insight` → `procedure.collect@cus_insight` | 每日汇总前一天数据 |
+
+### V5 能力说明
+
+- 行为类别、邮件类型、通讯工具、外发方式、HTTP 协议、风险类型与风险内容等枚举值，在表格、筛选选项、图表标签及 CSV 导出中统一显示为“原始值（中文）”，筛选与排序仍使用原始值。
 
 ### V4 能力说明
 
