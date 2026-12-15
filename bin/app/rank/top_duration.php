@@ -24,12 +24,15 @@ function badash_top_duration($params)
         'is_webapp' => array('column' => 'is_webapp', 'type' => 'int'),
     ));
 
+    $durationWhere = $where === ''
+        ? " where (serv != '/') and (serv != '')"
+        : $where . " and (serv != '/') and (serv != '')";
     $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
         . '`user` `key`, serv, ' . badash_binary_sum('seconds') . ' seconds, '
         . badash_binary_sum('up_flux') . ' up_flux, '
         . badash_binary_sum('down_flux') . ' down_flux '
         . 'from ' . badash_table('user_serv_duration', $period, $start, $end)
-        . $where
+        . $durationWhere
         . ' group by `key`, serv order by seconds limit ' . $limit;
     $sql = 'select `key`, serv, i(seconds) seconds, i(up_flux) up_flux, i(down_flux) down_flux from (' . $inner . ')';
 

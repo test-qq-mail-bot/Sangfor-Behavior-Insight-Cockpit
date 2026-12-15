@@ -288,11 +288,42 @@
         'HTTP_POST': '提交网页',
         'HTTP_DOWN_FILE': '下载文件',
         'HTTP_POST_FILE': '上传文件',
-        'HTTP_OTHER': '其他网页协议'
+        'HTTP_OTHER': '其他网页协议',
+        'HTTP-GET': '获取网页',
+        'HTTP-POST': '提交网页',
+        'HTTP-DOWN-FILE': '下载文件',
+        'HTTP-POST-FILE': '上传文件'
+    };
+
+    var APP_TERM_ZH = {
+        'IM': '即时通讯',
+        'IM传文件': '即时通讯传文件',
+        'P2P': '点对点',
+        'P2P流媒体': '点对点流媒体',
+        'Web流媒体': '网页流媒体',
+        'DNS': '域名解析',
+        'SSL数据': '加密数据',
+        '办公OA': '办公自动化',
+        'IT行业': '信息技术行业',
+        'IT相关': '信息技术相关',
+        'IP站点': 'IP地址站点'
+    };
+
+    var RISK_LEVEL_ZH = {
+        'high': '高',
+        'medium': '中',
+        'low': '低',
+        'critical': '严重',
+        'info': '提示',
+        'unknown': '未知'
     };
 
     var RISK_TYPE_ZH = {
-        '/BEHAVIOR_FEATURE/': '行为特征'
+        '/BEHAVIOR_FEATURE/': '行为特征',
+        '/KEYWORD/': '关键字',
+        '/关键字/': '关键字',
+        'BEHAVIOR_FEATURE': '行为特征',
+        'KEYWORD': '关键字'
     };
 
     function annotateLabel(value, map) {
@@ -320,6 +351,22 @@
 
     function annotateHttpType(value) {
         return annotateLabel(value, HTTPTYPE_ZH);
+    }
+
+    function annotateAppTerm(value) {
+        return annotateLabel(value, APP_TERM_ZH);
+    }
+
+    function annotateRiskLevel(value) {
+        var text = value === undefined || value === null ? '' : String(value);
+        if (!text) {
+            return text;
+        }
+        var key = text.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(RISK_LEVEL_ZH, key)) {
+            return text + '(' + RISK_LEVEL_ZH[key] + ')';
+        }
+        return text;
     }
 
     function annotateChatype(value) {
@@ -352,8 +399,15 @@
         if (!text) {
             return text;
         }
-        if (text.indexOf('/BEHAVIOR_FEATURE/') === 0) {
-            return '/BEHAVIOR_FEATURE/(行为特征)' + text.slice('/BEHAVIOR_FEATURE/'.length);
+        var prefixes = [
+            ['/BEHAVIOR_FEATURE/', '行为特征'],
+            ['/KEYWORD/', '关键字'],
+            ['/关键字/', '关键字']
+        ];
+        for (var i = 0; i < prefixes.length; i++) {
+            if (text.indexOf(prefixes[i][0]) === 0) {
+                return prefixes[i][0] + '(' + prefixes[i][1] + ')' + text.slice(prefixes[i][0].length);
+            }
         }
         return annotateLabel(text, RISK_TYPE_ZH);
     }
@@ -381,6 +435,13 @@
             }
             return annotator(value);
         };
+    }
+
+    function joinLabelList(values, emptyText) {
+        if (!values || !values.length) {
+            return emptyText || '-';
+        }
+        return values.map(function (value) { return annotateAppTerm(value); }).join('、');
     }
 
     var panel = null;
@@ -1165,7 +1226,17 @@
                         var cell = el('td', column.num ? 'num' : '');
                         var text = tableCellText(column, row);
                         var href = typeof column.link === 'function' ? column.link(row) : '';
-                        if (href && /^https?:\/\//i.test(href)) {
+                        if (typeof column.onClick === 'function') {
+                            var action = el('button', 'cell-link', text);
+                            action.type = 'button';
+                            action.onclick = (function (item, handler) {
+                                return function (event) {
+                                    stopTableEvent(event);
+                                    handler(item);
+                                };
+                            })(row, column.onClick);
+                            cell.appendChild(action);
+                        } else if (href && /^https?:\/\//i.test(href)) {
                             var anchor = el('a', '', text);
                             anchor.href = href;
                             anchor.target = '_blank';
@@ -1548,6 +1619,220 @@
         render();
     }
 
+    function openDrilldown(root, options) {
+        options = options || {};
+        if (!root) {
+            return null;
+        }
+        var previous = root.querySelector('.drilldown-view');
+        if (previous && previous.parentNode) {
+            previous.parentNode.removeChild(previous);
+        }
+        var previousScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var hidden = [];
+        for (var i = 0; i < root.children.length; i++) {
+            var child = root.children[i];
+            if (child.className && String(child.className).indexOf('drilldown-view') !== -1) {
+                continue;
+            }
+            hidden.push({ node: child, display: child.style.display });
+            child.style.display = 'none';
+        }
+        var shell = el('div', 'drilldown-view');
+        shell.id = nextDomId('drilldown-' + state.active);
+        var head = el('div', 'drilldown-head');
+        var titleBox = el('div', 'drilldown-title');
+        titleBox.appendChild(el('span', 'eyebrow', '二级详情'));
+        titleBox.appendChild(el('h1', '', options.title || '详情'));
+        if (options.subtitle) {
+            titleBox.appendChild(el('p', '', options.subtitle));
+        }
+        var back = el('button', 'btn-ghost drill-back', '← 返回');
+        back.type = 'button';
+        head.appendChild(titleBox);
+        head.appendChild(back);
+        var body = el('div', 'drilldown-body');
+        shell.appendChild(head);
+        shell.appendChild(body);
+        root.appendChild(shell);
+        window.scrollTo(0, 0);
+
+        function close() {
+            if (shell.parentNode) {
+                shell.parentNode.removeChild(shell);
+            }
+            for (var h = 0; h < hidden.length; h++) {
+                hidden[h].node.style.display = hidden[h].display;
+            }
+            window.scrollTo(0, previousScroll);
+        }
+        back.onclick = close;
+        var loading = el('div', 'loading', '加载中...');
+        body.appendChild(loading);
+        var result = options.load ? options.load(body) : null;
+        if (result && typeof result.then === 'function') {
+            result.then(function () {
+                if (loading.parentNode) {
+                    loading.parentNode.removeChild(loading);
+                }
+            }).catch(function (error) {
+                clear(body);
+                body.appendChild(el('div', 'empty', error.message || '详情加载失败'));
+            });
+        } else if (loading.parentNode) {
+            loading.parentNode.removeChild(loading);
+        }
+        return { node: shell, close: close };
+    }
+
+    function drilldownSection(body, title, hint, columns, rows, options) {
+        var s = section(title, hint);
+        body.appendChild(s.node);
+        if (!rows || rows.length === 0) {
+            s.body.appendChild(el('div', 'empty', '暂无数据'));
+        } else {
+            var holder = el('div');
+            renderTable(holder, columns, rows, options || {});
+            s.body.appendChild(holder);
+        }
+        return s;
+    }
+
+    function drilldownCards(body, items) {
+        var cards = el('div', 'cards detail-cards');
+        for (var i = 0; i < items.length; i++) {
+            addCard(cards, items[i].label, items[i].value, items[i].sub, items[i].tone, items[i].icon);
+        }
+        body.appendChild(cards);
+    }
+
+    function openShareDetail(root, row) {
+        openDrilldown(root, {
+            title: '共享接入详情',
+            subtitle: (row.user_name || row.key) + ' · ' + (row.key || ''),
+            load: function (body) {
+                clear(body);
+                drilldownCards(body, [
+                    { label: '最大共享终端数', value: num(row.shared_cnt), sub: '同一终端共享数最大值', tone: 'rose', icon: 'share' },
+                    { label: '共享终端记录', value: num(row.terminal_cnt), sub: '该用户全部终端明细', tone: 'blue', icon: 'device' },
+                    { label: '涉及位置', value: num(row.site_cnt), sub: '按位置去重', tone: 'teal', icon: 'globe' }
+                ]);
+                drilldownSection(
+                    body,
+                    '全部共享终端',
+                    '展示该用户所有共享终端，而不是只展示排行中的一条',
+                    [
+                        { key: 'ip', label: 'IP 地址' },
+                        { key: 'terminal', label: '终端编码' },
+                        { key: 'terminal_label', label: '终端类型' },
+                        { key: 'site', label: '位置' },
+                        { key: 'shared_cnt', label: '共享终端数', num: true, format: num }
+                    ],
+                    row.terminals || [],
+                    { defaultSortKey: 'shared_cnt', defaultSortDir: 'desc', exportName: 'share_detail.csv' }
+                );
+            }
+        });
+    }
+
+    function openUserActiveDetail(root, row) {
+        openDrilldown(root, {
+            title: '用户活跃详情',
+            subtitle: (row.user_name || row.key) + ' · ' + (row.key || ''),
+            load: function (body) {
+                clear(body);
+                drilldownCards(body, [
+                    { label: '活跃天数', value: num(row.days), sub: '当前时间范围内', tone: 'blue', icon: 'activity' },
+                    { label: '终端数', value: num(row.terminal_cnt), sub: '该用户全部终端', tone: 'teal', icon: 'device' },
+                    { label: '位置数', value: num(row.site_cnt), sub: '按位置去重', tone: 'violet', icon: 'globe' }
+                ]);
+                drilldownSection(
+                    body,
+                    '终端活跃明细',
+                    '展示该用户的全部终端和每个终端的活跃天数',
+                    [
+                        { key: 'ip', label: 'IP 地址' },
+                        { key: 'terminal', label: '终端编码' },
+                        { key: 'terminal_label', label: '终端类型' },
+                        { key: 'site', label: '位置' },
+                        { key: 'days', label: '活跃天数', num: true, format: num }
+                    ],
+                    row.terminals || [],
+                    { defaultSortKey: 'days', defaultSortDir: 'desc', exportName: 'user_active_detail.csv' }
+                );
+            }
+        });
+    }
+
+    function openProfileDetail(root, row) {
+        openDrilldown(root, {
+            title: '人员画像详情',
+            subtitle: (row.user_name || row.key) + ' · ' + (row.key || ''),
+            load: function (body) {
+                return request('app.risk.user_detail', { user: row.key }).then(function (data) {
+                    clear(body);
+                    drilldownCards(body, [
+                        { label: '风险次数', value: num(data.risk_cnt), sub: '风险报表累计', tone: 'rose', icon: 'shield' },
+                        { label: '行为次数', value: num(data.action_cnt), sub: '行为明细累计', tone: 'violet', icon: 'layers' },
+                        { label: '访问次数', value: num(data.domain_cnt), sub: '域名访问累计', tone: 'blue', icon: 'globe' },
+                        { label: '风险终端命中', value: num(data.risk_term_cnt), sub: '风险终端累计', tone: 'amber', icon: 'alert' }
+                    ]);
+                    drilldownSection(
+                        body,
+                        '风险信息',
+                        '该用户命中的风险类别与风险内容',
+                        [
+                            { key: 'risk_type', label: '风险类别', format: annotationFormatter(annotateRiskType) },
+                            { key: 'risk_content', label: '风险内容', format: annotationFormatter(annotateRiskContent) },
+                            { key: 'cnt', label: '次数', num: true, format: num }
+                        ],
+                        data.risks || [],
+                        { defaultSortKey: 'cnt', defaultSortDir: 'desc', exportName: 'profile_risks.csv' }
+                    );
+                    drilldownSection(
+                        body,
+                        '访问行为',
+                        '该用户的行为类别与访问次数',
+                        [
+                            { key: 'key', label: '行为类别', format: annotationFormatter(annotateCategories) },
+                            { key: 'cnt', label: '次数', num: true, format: num }
+                        ],
+                        data.actions || [],
+                        { defaultSortKey: 'cnt', defaultSortDir: 'desc', exportName: 'profile_actions.csv' }
+                    );
+                    drilldownSection(
+                        body,
+                        '域名访问',
+                        '该用户访问的域名、应用类型与具体应用',
+                        [
+                            { key: 'domain', label: '域名' },
+                            { key: 'app_type', label: '应用类型', format: annotationFormatter(annotateAppTerm) },
+                            { key: 'app_name', label: '具体应用', format: annotationFormatter(annotateAppTerm) },
+                            { key: 'cnt', label: '访问次数', num: true, format: num },
+                            { key: 'flux', label: '流量', num: true, format: bytes },
+                            { key: 'seconds', label: '时长', num: true, format: duration }
+                        ],
+                        data.domains || [],
+                        { defaultSortKey: 'flux', defaultSortDir: 'desc', exportName: 'profile_domains.csv' }
+                    );
+                    drilldownSection(
+                        body,
+                        '风险终端',
+                        '该用户命中的终端风险与威胁名称',
+                        [
+                            { key: 'key', label: '威胁名称' },
+                            { key: 'risk_type', label: '风险类型', format: annotationFormatter(annotateRiskType) },
+                            { key: 'risk_level', label: '风险等级', format: annotationFormatter(annotateRiskLevel) },
+                            { key: 'cnt', label: '次数', num: true, format: num }
+                        ],
+                        data.risk_terms || [],
+                        { defaultSortKey: 'cnt', defaultSortDir: 'desc', exportName: 'profile_risk_terms.csv' }
+                    );
+                });
+            }
+        });
+    }
+
     function addCard(container, label, value, sub, tone, icon) {
         if (!container.id) {
             container.id = nextDomId('cards-' + state.active);
@@ -1658,7 +1943,7 @@
     function loadDuration(root) {
         rankPage(root, {
             title: '应用时长排行',
-            hint: '按使用时长降序展示，可按用户、位置、线路与应用筛选',
+            hint: '按具体应用使用时长降序展示，已排除零流量的未识别应用记录（serv=/）',
             apiName: 'app.rank.top_duration',
             chips: [
                 { key: 'period', items: PERIOD_DAY, default: '1day' }
@@ -1672,7 +1957,7 @@
             ],
             columns: [
                 { key: 'user_name', label: '用户' },
-                { key: 'serv_name', label: '应用' },
+                { key: 'serv_name', label: '应用', format: annotationFormatter(annotateAppTerm) },
                 { key: 'seconds', label: '时长', num: true, format: duration },
                 { key: 'flux', label: '流量', num: true, format: bytes },
                 { key: 'up_flux', label: '上行', num: true, format: bytes },
@@ -1687,68 +1972,32 @@
     }
 
     function loadDurationSlice(root) {
-        var s = section('时长 5 分钟分布', '按一天 288 个 5 分钟时间片展示应用使用时长');
-        var toolbar = el('div', 'toolbar');
-        var filterHost = el('div', 'filter-host');
-        toolbar.appendChild(filterHost);
-        var body = el('div');
-        s.body.appendChild(toolbar);
-        s.body.appendChild(body);
-        root.appendChild(s.node);
-
-        var filterState = {};
-        var seq = 0;
-        function render() {
-            var current = ++seq;
-            buildFilterBar(filterHost, [
+        rankPage(root, {
+            title: '应用时长分布',
+            hint: '按具体应用汇总使用时长，已排除未识别应用记录（serv=/）',
+            apiName: 'app.rank.duration_slice',
+            fields: [
                 { key: 'user', label: '用户', placeholder: '用户名 / 组织路径' },
                 { key: 'site', label: '位置', placeholder: '位置关键字' },
                 { key: 'line', label: '线路', placeholder: '线路' },
                 { key: 'app', label: '应用', placeholder: '应用大类' },
                 { key: 'terminal', label: '终端编码', placeholder: '可选' }
-            ], filterState, render);
-            clear(body);
-            body.appendChild(el('div', 'loading', '加载中...'));
-            request('app.rank.duration_slice', mergeParams({}, filterState)).then(function (data) {
-                if (current !== seq) {
-                    return;
-                }
-                clear(body);
-                var rows = data.rows || [];
-                renderChart(body, 'line', {
-                    labels: rows.map(function (row) {
-                        return formatTrendLabel(row.time_slice, '5min');
-                    }),
-                    series: [
-                        {
-                            name: '应用时长',
-                            data: rows.map(function (row) { return Number(row.seconds) || 0; })
-                        }
-                    ]
-                }, { formatValue: chartDuration });
-                var holder = el('div');
-                renderTable(holder, [
-                    {
-                        key: 'time_slice',
-                        label: '时间段',
-                        value: function (row) { return formatTrendLabel(row.time_slice, '5min'); }
-                    },
-                    { key: 'seconds', label: '应用时长', num: true, format: duration }
-                ], rows, {
-                    defaultSortKey: 'time_slice',
-                    defaultSortDir: 'asc',
-                    exportName: 'duration_slice.csv'
-                });
-                body.appendChild(holder);
-            }).catch(function (error) {
-                if (current !== seq) {
-                    return;
-                }
-                clear(body);
-                body.appendChild(el('div', 'empty', error.message));
-            });
-        }
-        render();
+            ],
+            columns: [
+                { key: 'serv_name', label: '应用', format: annotationFormatter(annotateAppTerm) },
+                { key: 'seconds', label: '应用时长', num: true, format: duration },
+                { key: 'user_cnt', label: '使用用户数', num: true, format: num },
+                { key: 'flux', label: '流量', num: true, format: bytes },
+                { key: 'up_flux', label: '上行', num: true, format: bytes },
+                { key: 'down_flux', label: '下行', num: true, format: bytes }
+            ],
+            chartValue: 'seconds',
+            chartLabel: 'serv_name',
+            chartLabelFormat: annotateAppTerm,
+            chartFormat: chartDuration,
+            sortKey: 'seconds',
+            exportName: 'duration_distribution.csv'
+        });
     }
 
     function trendModule(root, title, hint, apiName, periods, defaultPeriod, seriesBuilder, chartOptions) {
@@ -1912,7 +2161,7 @@
     function loadDomain(root) {
         rankPage(root, {
             title: '域名访问排行',
-            hint: '按访问流量降序展示，可按用户、位置、线路与域名筛选',
+            hint: '按访问流量降序展示，并反查域名所属应用类型与具体应用',
             apiName: 'app.domain.access_rank',
             chips: [
                 { key: 'period', items: PERIOD_DAY, default: '1day' }
@@ -1925,6 +2174,16 @@
             ],
             columns: [
                 { key: 'key', label: '域名' },
+                {
+                    key: 'app_type_names',
+                    label: '应用类型',
+                    value: function (row) { return joinLabelList(row.app_type_names, '未识别'); }
+                },
+                {
+                    key: 'app_names',
+                    label: '具体应用',
+                    value: function (row) { return joinLabelList(row.app_names, '未识别'); }
+                },
                 { key: 'flux', label: '总流量', num: true, format: bytes },
                 { key: 'up_flux', label: '上行', num: true, format: bytes },
                 { key: 'down_flux', label: '下行', num: true, format: bytes },
@@ -2364,7 +2623,7 @@
     function loadShare(root) {
         rankPage(root, {
             title: '共享接入排行',
-            hint: '共享终端接入排行',
+            hint: '按用户汇总共享终端，点击用户查看全部终端明细',
             apiName: 'app.terminal.share_rank',
             chips: [
                 { key: 'period', items: PERIOD_DAY, default: '1day' }
@@ -2375,10 +2634,15 @@
                 { key: 'terminal', label: '终端编码', placeholder: '可选' }
             ],
             columns: [
-                { key: 'user_name', label: '用户' },
+                {
+                    key: 'user_name',
+                    label: '用户',
+                    onClick: function (row) { openShareDetail(root, row); }
+                },
                 { key: 'key', label: '用户标识' },
-                { key: 'terminal_label', label: '终端', value: function (row) { return row.terminal_label || row.terminal; } },
-                { key: 'shared_cnt', label: '共享终端数', num: true, format: num }
+                { key: 'shared_cnt', label: '最大共享终端数', num: true, format: num },
+                { key: 'terminal_cnt', label: '终端数', num: true, format: num },
+                { key: 'site_cnt', label: '位置数', num: true, format: num }
             ],
             chartValue: 'shared_cnt',
             chartLabel: 'user_name',
@@ -2410,7 +2674,7 @@
             columns: [
                 { key: 'key', label: '威胁名称' },
                 { key: 'risk_type', label: '风险类型', format: annotationFormatter(annotateRiskType) },
-                { key: 'risk_level', label: '风险等级' },
+                { key: 'risk_level', label: '风险等级', format: annotationFormatter(annotateRiskLevel) },
                 { key: 'cnt', label: '次数', num: true, format: num },
                 { key: 'user_cnt', label: '用户数', num: true, format: num }
             ],
@@ -2478,7 +2742,12 @@
                 { key: 'risk_type', label: '风险类别', format: annotationFormatter(annotateRiskType) },
                 { key: 'risk_content', label: '风险内容', format: annotationFormatter(annotateRiskContent) },
                 { key: 'cnt', label: '次数', num: true, format: num },
-                { key: 'user_cnt', label: '用户数', num: true, format: num }
+                { key: 'user_cnt', label: '用户数', num: true, format: num },
+                {
+                    key: 'user_names',
+                    label: '涉及用户',
+                    value: function (row) { return row.user_names || '未识别'; }
+                }
             ],
             chartValue: 'cnt',
             chartLabel: 'risk_content',
@@ -2498,7 +2767,11 @@
                 { key: 'user', label: '用户', placeholder: '用户名 / 组织路径' }
             ],
             columns: [
-                { key: 'user_name', label: '用户' },
+                {
+                    key: 'user_name',
+                    label: '用户',
+                    onClick: function (row) { openProfileDetail(root, row); }
+                },
                 { key: 'key', label: '用户标识' },
                 { key: 'risk_cnt', label: '风险次数', num: true, format: num },
                 { key: 'action_cnt', label: '行为次数', num: true, format: num },
@@ -2515,7 +2788,7 @@
     function loadUserActive(root) {
         rankPage(root, {
             title: '用户活跃天数',
-            hint: '按活跃天数展示用户排行（1day 表）',
+            hint: '按真实活跃天数展示用户排行，点击用户查看全部终端明细',
             apiName: 'app.terminal.user_active',
             fields: [
                 { key: 'user', label: '用户', placeholder: '用户名 / 组织路径' },
@@ -2523,7 +2796,11 @@
                 { key: 'terminal', label: '终端编码', placeholder: '可选' }
             ],
             columns: [
-                { key: 'user_name', label: '用户' },
+                {
+                    key: 'user_name',
+                    label: '用户',
+                    onClick: function (row) { openUserActiveDetail(root, row); }
+                },
                 { key: 'key', label: '用户标识' },
                 { key: 'days', label: '活跃天数', num: true, format: num },
                 { key: 'terminal_cnt', label: '终端数', num: true, format: num },
@@ -2967,7 +3244,7 @@
         { id: 'overview', title: '概览', eyebrow: '数据总览', subtitle: '行为感知系统 · 近 7 天关键指标与流量趋势', icon: 'grid', load: loadOverview },
         { id: 'flux', title: '流量排行', eyebrow: '流量分析', subtitle: '按用户或组织组查看总流量、上下行与行为次数排行', icon: 'bar', load: loadFlux },
         { id: 'duration', title: '时长排行', eyebrow: '流量分析', subtitle: '应用使用时长排行与流量对照', icon: 'clock', load: loadDuration },
-        { id: 'duration-slice', title: '时长分布', eyebrow: '流量分析', subtitle: '按 288 个 5 分钟时间片查看应用时长分布', icon: 'clock', load: loadDurationSlice },
+        { id: 'duration-slice', title: '应用时长分布', eyebrow: '流量分析', subtitle: '按具体应用汇总使用时长、用户数与流量', icon: 'clock', load: loadDurationSlice },
         { id: 'flux-trend', title: '流速趋势', eyebrow: '流量分析', subtitle: '按用户 / 组织组 / 通道查看流速变化趋势', icon: 'trend', load: loadFluxTrend },
         { id: 'user-trend', title: '用户趋势', eyebrow: '流量分析', subtitle: '在线用户与登录用户随时间的变化趋势', icon: 'users', load: loadUserTrend },
         { id: 'domain', title: '域名访问', eyebrow: '应用与域名', subtitle: '域名访问排行与网站访问趋势', icon: 'globe', load: loadDomain },
@@ -3085,6 +3362,7 @@
         if (!tabs) {
             return;
         }
+        var previousScrollTop = tabs.scrollTop;
         clear(tabs);
         for (var g = 0; g < navGroups.length; g++) {
             var group = el('div', 'nav-group');
@@ -3110,6 +3388,7 @@
             }
             tabs.appendChild(group);
         }
+        tabs.scrollTop = previousScrollTop;
         var currentTitle = document.getElementById('current-title');
         var activeModule = moduleById(state.active);
         if (currentTitle && activeModule) {

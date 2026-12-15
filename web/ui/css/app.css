@@ -532,6 +532,72 @@ button {
     margin-top: 16px;
 }
 
+.drilldown-view {
+    animation: drilldown-in .18s ease both;
+}
+
+.drilldown-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    margin-bottom: 16px;
+}
+
+.drilldown-title {
+    min-width: 0;
+}
+
+.drilldown-title h1 {
+    margin: 4px 0;
+    font-size: 21px;
+    letter-spacing: -.02em;
+    color: var(--text);
+}
+
+.drilldown-title p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    word-break: break-all;
+}
+
+.drilldown-title .eyebrow {
+    color: var(--accent-strong);
+}
+
+.drilldown-back {
+    flex: none;
+}
+
+.drilldown-body {
+    min-width: 0;
+}
+
+.drilldown-body > * + * {
+    margin-top: 16px;
+}
+
+.detail-cards {
+    margin-bottom: 16px;
+}
+
+@keyframes drilldown-in {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* KPI cards */
 .cards {
     display: grid;
@@ -783,6 +849,21 @@ table.data tbody tr:last-child td {
 
 table.data td {
     color: #334155;
+}
+
+table.data td .cell-link {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--accent-strong);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+table.data td .cell-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 table.data td.num {

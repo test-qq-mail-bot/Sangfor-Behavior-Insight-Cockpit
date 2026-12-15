@@ -68,6 +68,62 @@ if (!function_exists('badash_reverse_app')) {
     }
 
     /**
+     * 将 /应用类型/具体应用/ 路径拆成可读类型和具体应用。
+     * 反查配置只加载一次，避免域名列表里每个应用都重复 load。
+     */
+    function badash_reverse_app_info($servApps)
+    {
+        $result = array();
+        if (!is_array($servApps) || count($servApps) === 0) {
+            return $result;
+        }
+
+        $pathsByApp = array();
+        $allPaths = array();
+        foreach ($servApps as $servApp) {
+            $path = trim((string)$servApp);
+            if ($path === '' || $path === '/') {
+                continue;
+            }
+            $trimmed = trim($path, '/');
+            if ($trimmed === '') {
+                continue;
+            }
+            $parts = explode('/', $trimmed);
+            $prefix = '/';
+            $paths = array();
+            foreach ($parts as $part) {
+                if ($part === '') {
+                    continue;
+                }
+                $prefix .= $part . '/';
+                $paths[] = $prefix;
+                $allPaths[] = $prefix;
+            }
+            $pathsByApp[$path] = $paths;
+        }
+
+        $names = badash_reverse_app(array_values(array_unique($allPaths)));
+        foreach ($pathsByApp as $path => $paths) {
+            $typeName = '';
+            $appName = '';
+            if (count($paths) > 0) {
+                $typeName = badash_display_name($names, $paths[0]);
+                $appName = badash_display_name($names, $paths[count($paths) - 1]);
+            }
+            if ($appName === '' || $appName === $typeName) {
+                $appName = count($paths) > 1 ? $appName : '';
+            }
+            $result[$path] = array(
+                'app_path' => $path,
+                'app_type' => $typeName === $path ? '' : $typeName,
+                'app_name' => $appName === $path ? '' : $appName,
+            );
+        }
+        return $result;
+    }
+
+    /**
      * 中间表里的 user 是 /group1/group2/usr1 形式，反查显示名时只需要最后一段用户名。
      */
     function badash_short_user($user)

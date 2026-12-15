@@ -348,9 +348,16 @@ if (!function_exists('badash_params')) {
         $number = badash_i64($value);
         $high = ((int)floor($number / 65536)) & 0xFFFF;
         $low = ((int)$number) & 0xFFFF;
-        $types = array(0x0100 => 'PC', 0x0300 => 'Android', 0x0B00 => 'iOS', 1 => 'PC', 3 => 'Android', 11 => 'iOS');
-        $platforms = array(0x2000 => 'Web', 0x4000 => '客户端', 0x4400 => '其他');
-        $type = isset($types[$high]) ? $types[$high] : '终端' . $high;
+        $types = array(
+            0x0100 => 'PC(电脑)',
+            0x0300 => 'Android(安卓)',
+            0x0B00 => 'iOS(苹果)',
+            1 => 'PC(电脑)',
+            3 => 'Android(安卓)',
+            11 => 'iOS(苹果)',
+        );
+        $platforms = array(0x2000 => 'Web(网页)', 0x4000 => '客户端', 0x4400 => '其他');
+        $type = isset($types[$high]) ? $types[$high] : ($high === 0 ? '未知终端' : '终端' . $high . '(未知)');
         if (isset($platforms[$low])) {
             return $type . '（' . $platforms[$low] . '）';
         }
@@ -358,6 +365,37 @@ if (!function_exists('badash_params')) {
             return $type;
         }
         return $type . '（0x' . dechex($low) . '）';
+    }
+
+    /**
+     * midtable 的 srcip 可能是带百分号编码的二进制地址。
+     * 当前业务数据均为 IPv4，取解码后的最后 4 个字节即可还原地址。
+     */
+    function badash_ipv4($value)
+    {
+        $text = trim((string)$value);
+        if ($text === '') {
+            return '';
+        }
+        if (preg_match('/^\d{1,3}(?:\.\d{1,3}){3}$/', $text) === 1) {
+            return $text;
+        }
+        $raw = rawurldecode($text);
+        if (preg_match('/^\d{1,3}(?:\.\d{1,3}){3}$/', $raw) === 1) {
+            return $raw;
+        }
+        if (strlen($raw) < 4) {
+            return '';
+        }
+        $part = unpack('C4', substr($raw, -4));
+        if (!$part) {
+            return '';
+        }
+        $octets = array($part[1], $part[2], $part[3], $part[4]);
+        if ($octets[0] === 0 && $octets[1] === 0 && $octets[2] === 0 && $octets[3] === 0) {
+            return '';
+        }
+        return implode('.', $octets);
     }
 
     /**

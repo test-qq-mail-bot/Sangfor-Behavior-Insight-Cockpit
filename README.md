@@ -1,7 +1,7 @@
 # cus_insight 行为洞察驾驶舱
 
 依据《自定义应用开发说明文档》（深信服行为感知系统 BA）实现，接口与目录结构对照示例应用 `cus_demo`。
-应用 id：`cus_insight`（满足 `cus_` + 4~28 位小写字母约定）。当前版本：`20261215-V5`。
+应用 id：`cus_insight`（满足 `cus_` + 4~28 位小写字母约定）。当前版本：`20261215-V6`。
 
 ## 一、功能
 
@@ -10,10 +10,10 @@
 | 概览 | `app.overview.summary` | flux_duration_action / domain_access / risk_term |
 | 流量排行 | `app.rank.top_flux` | flux_duration_action、group_flux_midtable |
 | 时长排行 | `app.rank.top_duration` | user_serv_duration |
-| 时长分布 | `app.rank.duration_slice` | user_serv_duration.duration_per_5min（288 个 5 分钟时间片） |
+| 应用时长分布 | `app.rank.duration_slice` | user_serv_duration（按 serv 汇总应用、用户数与流量） |
 | 流速趋势（用户/组/通道） | `app.trend.flux_trend` / `app.trend.group_flux_trend` / `app.trend.channel_trend` | user_flux_trend、group_flux_trend、channel_midtable |
 | 用户趋势 | `app.trend.user_trend` | user_access_trend |
-| 域名访问 | `app.domain.access_rank` + `app.trend.web_access_trend` | domain_access、web_access_trend |
+| 域名访问 | `app.domain.access_rank` + `app.trend.web_access_trend` | domain_access、web_access_trend；含应用类型/具体应用反查 |
 | HTTP 分析 | `app.domain.http_type` | http_flux_midtable |
 | 上网行为 | `app.behavior.action_rank` + `app.behavior.action_trend` + `app.behavior.action_summary` | action_collect、action_trend、action_summary |
 | 论坛热帖 | `app.behavior.bbs_rank` | web_bbs |
@@ -22,15 +22,25 @@
 | 共享接入 | `app.terminal.share_rank` | share_access |
 | 风险终端 | `app.terminal.risk_rank` + `app.trend.risk_trend` | risk_term（无数据回退 risk_report） |
 | 网关杀毒 | `app.terminal.virus_rank` + `app.trend.virus_trend` | virus + 按日展开 |
-| 风险报表 | `app.risk.risk_report` | risk_report |
-| 人员画像 | `app.risk.user_profile` | risk_report + action_collect |
-| 用户活跃 | `app.terminal.user_active` | user_active（1day） |
+| 风险报表 | `app.risk.risk_report` | risk_report；含涉及用户明细 |
+| 人员画像 | `app.risk.user_profile` / `app.risk.user_detail` | risk_report + action_collect + domain_access + risk_term |
+| 用户活跃 | `app.terminal.user_active` | user_active（1day，按天合并） |
 | 数据导入 | `app.data.import` / `app.data.upload` / `app.data.tasks` | api.t_load@custom（文档 2.3） |
 | 自动导入 | `procedure.import_data@cus_insight` | 扫描 `config/import/*.json`，由 `task.build_mdd` 调度 |
 | 视图生成 | `app.data.view` | api.t_view@custom（文档 2.4） |
 | SQL 调试 | `app.meta.query` | 只读 SELECT / EXPLAIN / DESC（文档 2.1.4、3.3） |
 | 表结构 | `app.meta.schema` / `app.meta.tables` | desc / 文档 2.1.5 |
 | 定时任务 | `crond.collect@cus_insight` → `procedure.collect@cus_insight` | 每日汇总前一天数据 |
+
+### V6 能力说明
+
+- `app.rank.top_duration` 默认排除 `serv=/` 的未识别应用记录，避免出现“有时长但零流量”的伪应用行。
+- `app.rank.duration_slice` 已改为按具体应用汇总：应用、应用时长、使用用户数、流量。
+- 域名访问新增“应用类型”和“具体应用”；风险报表新增“涉及用户”。
+- 人员画像、共享接入、用户活跃的用户名可点击进入二级详情；共享接入和用户活跃详情展示该用户全部终端、IP、位置及次数/天数。
+- 左侧导航切换时保留滚动位置。
+- 行为类别、HTTP 协议、风险类型/内容、终端类型、应用类型/名称等原始英文值统一显示为“原始值（中文）”。
+- 共享接入、用户活跃二级详情展示可读终端编码、IP、类型、位置及共享次数/活跃天数。
 
 ### V5 能力说明
 
@@ -134,7 +144,8 @@ cus_insight/
 扩展参数：
 
 - `app.rank.top_flux`：`dim=user|group`、`period=1day|1week|1month`
-- `app.rank.duration_slice`：`period=5min`（固定 288 个时间片）
+- `app.rank.duration_slice`：`user/site/line/app/terminal` 过滤，按应用汇总
+- `app.risk.user_detail`：`user`（精确用户路径），返回风险、行为、域名和风险终端四类明细
 - `app.trend.flux_trend`、`app.trend.group_flux_trend`：`period=5min|1hour|4hour`
 - `app.trend.channel_trend`：`period=5min`，同时返回通道流量排行
 - `app.trend.web_access_trend`、`app.behavior.action_trend`：`period=1hour|4hour`
