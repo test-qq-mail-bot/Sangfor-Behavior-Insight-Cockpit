@@ -14,48 +14,28 @@ function badash_term_rank($params)
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
 
-    $sql = 'select /* COLLECT:collector.date@core */ '
-        . 'terminal `key`, `user`, mt_count cnt '
+    $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . 'terminal `key`, ' . badash_binary_sum('mt_count') . ' cnt, distinct_count(`user`) user_cnt '
         . 'from ' . badash_table('term_type', '1day', $start, $end)
-        . ' limit 50000';
+        . ' group by `key` order by cnt limit ' . $limit;
+    $sql = 'select `key`, i(cnt) cnt, i(user_cnt) user_cnt from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('term_rank', array($start, $end, $limit)), $sql, false, array());
     if ($ret === null) {
         return null;
     }
 
-    $groups = array();
+    $rows = array();
     foreach (badash_rows($ret) as $row) {
         $key = isset($row['key']) ? (string)$row['key'] : '';
-        $user = isset($row['user']) ? (string)$row['user'] : '';
-        $value = isset($row['cnt']) ? badash_i64set($row['cnt']) : 0;
-        if (!isset($groups[$key])) {
-            $groups[$key] = array('key' => $key, 'cnt' => 0, 'users' => array());
-        }
-        $groups[$key]['cnt'] += $value;
-        if ($user !== '') {
-            $groups[$key]['users'][$user] = 1;
-        }
-    }
-
-    $rows = array();
-    foreach ($groups as $group) {
+        $cnt = isset($row['cnt']) ? badash_i64($row['cnt']) : 0;
+        $userCnt = isset($row['user_cnt']) ? badash_i64($row['user_cnt']) : 0;
         $rows[] = array(
-            'key' => $group['key'],
-            'cnt' => $group['cnt'],
-            'user_cnt' => count($group['users']),
+            'key' => $key,
+            'cnt' => $cnt,
+            'user_cnt' => $userCnt,
+            'terminal_label' => badash_terminal_label($key),
         );
-    }
-    usort($rows, function ($left, $right) {
-        if ($left['cnt'] === $right['cnt']) {
-            return strcmp($left['key'], $right['key']);
-        }
-        return $left['cnt'] < $right['cnt'] ? 1 : -1;
-    });
-    $rows = array_slice($rows, 0, $limit);
-
-    foreach ($rows as $index => $row) {
-        $rows[$index]['terminal_label'] = badash_terminal_label($row['key']);
     }
 
     return array('start' => $start, 'end' => $end, 'rows' => $rows);

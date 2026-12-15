@@ -13,10 +13,13 @@ function badash_overview($params)
 {
     list($start, $end) = badash_date_range($params);
 
-    $sql = 'select /* COLLECT:collector.date@core */ '
-        . 'sum(i(up_flux)) up_flux, sum(i(down_flux)) down_flux, '
-        . 'distinct_count(`user`) user_cnt, sum(i(`count`)) event_cnt '
+    $inner = 'select /* COLLECT:collector.date@core */ '
+        . badash_binary_sum('up_flux') . ' up_flux, '
+        . badash_binary_sum('down_flux') . ' down_flux, '
+        . 'distinct_count(`user`) user_cnt, '
+        . badash_binary_sum('`count`') . ' event_cnt '
         . 'from ' . badash_table('flux_duration_action', '1day', $start, $end);
+    $sql = 'select i(up_flux) up_flux, i(down_flux) down_flux, i(user_cnt) user_cnt, i(event_cnt) event_cnt from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('overview', array($start, $end)), $sql, false, array());
     if ($ret === null) {
@@ -27,12 +30,14 @@ function badash_overview($params)
     $flux = (isset($summary['up_flux']) ? badash_num($summary['up_flux']) : 0)
         + (isset($summary['down_flux']) ? badash_num($summary['down_flux']) : 0);
 
-    $domainSql = 'select /* COLLECT:collector.date@core */ distinct_count(domain) domain_cnt '
+    $domainInner = 'select /* COLLECT:collector.date@core */ distinct_count(domain) domain_cnt '
         . 'from ' . badash_table('domain_access', '1day', $start, $end);
+    $domainSql = 'select i(domain_cnt) domain_cnt from (' . $domainInner . ')';
     $domainRows = badash_rows(badash_sql(badash_query_id('overview_domain', array($start, $end)), $domainSql, false, array()));
 
-    $riskSql = 'select /* COLLECT:collector.date@core */ sum(i(`count`)) risk_cnt '
+    $riskInner = 'select /* COLLECT:collector.date@core */ sum(`count`) risk_cnt '
         . 'from ' . badash_table('risk_report', '1day', $start, $end);
+    $riskSql = 'select i(risk_cnt) risk_cnt from (' . $riskInner . ')';
     $riskRows = badash_rows(badash_sql(badash_query_id('overview_risk', array($start, $end)), $riskSql, false, array()));
 
     return array(

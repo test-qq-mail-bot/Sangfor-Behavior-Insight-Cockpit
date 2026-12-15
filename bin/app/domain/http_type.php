@@ -14,11 +14,14 @@ function badash_http_type($params)
     list($start, $end) = badash_date_range($params);
     $group = badash_allowed(badash_param($params, 'group', 'httptype'), array('httptype', 'filetype'), 'httptype');
 
-    $sql = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
-        . $group . ' `key`, sum(i(total_flux)) sort_flux, sum(i(up_flux)) up_flux, '
-        . 'sum(i(down_flux)) down_flux, distinct_count(`user`) user_cnt '
+    $limit = badash_int($params, 'limit', 10, 1, 500);
+    $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . $group . ' `key`, ' . badash_binary_sum('total_flux') . ' sort_flux, '
+        . badash_binary_sum('up_flux') . ' up_flux, '
+        . badash_binary_sum('down_flux') . ' down_flux, distinct_count(`user`) user_cnt '
         . 'from ' . badash_table('http_flux_midtable', '1day', $start, $end)
-        . ' group by `key` order by sort_flux';
+        . ' group by `key` order by sort_flux limit ' . $limit;
+    $sql = 'select `key`, i(sort_flux) sort_flux, i(up_flux) up_flux, i(down_flux) down_flux, i(user_cnt) user_cnt from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('http_type', array($start, $end, $group)), $sql, false, array());
     if ($ret === null) {
@@ -32,7 +35,7 @@ function badash_http_type($params)
         $rows[$index]['up_flux'] = $up;
         $rows[$index]['down_flux'] = $down;
         $rows[$index]['flux'] = $up + $down;
-        $rows[$index]['user_cnt'] = isset($row['user_cnt']) ? badash_num($row['user_cnt']) : 0;
+        $rows[$index]['user_cnt'] = isset($row['user_cnt']) ? badash_i64($row['user_cnt']) : 0;
         unset($rows[$index]['sort_flux']);
     }
     usort($rows, function ($a, $b) {

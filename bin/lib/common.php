@@ -273,6 +273,10 @@ if (!function_exists('badash_params')) {
             return $value;
         }
         $text = (string)$value;
+        $trimmed = trim($text);
+        if ($trimmed !== '' && preg_match('/^-?[0-9]+$/', $trimmed)) {
+            return badash_num($trimmed);
+        }
         $length = strlen($text);
         if ($length === 8) {
             $part = unpack('V2', $text);
@@ -289,11 +293,20 @@ if (!function_exists('badash_params')) {
         if ($length === 1) {
             return ord($text);
         }
-        $trimmed = trim($text);
-        if ($trimmed !== '' && is_numeric($trimmed)) {
-            return (float)$trimmed;
-        }
         return 0;
+    }
+
+    /**
+     * 中间表中的流量/时长/次数为 int64set 二进制结构，需先提取位置 0 的 64 位整数再聚合。
+     */
+    function badash_int64set($field)
+    {
+        return '`extractor.base@cus_insight`(' . $field . ", 'get_int64set', '0')";
+    }
+
+    function badash_binary_sum($field)
+    {
+        return 'sum(' . badash_int64set($field) . ')';
     }
 
     function badash_i64set($value)

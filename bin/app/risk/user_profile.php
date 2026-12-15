@@ -15,15 +15,17 @@ function badash_user_profile($params)
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
 
-    $riskSql = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
-        . '`user` `key`, sum(i(`count`)) risk_cnt '
+    $riskInner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . '`user` `key`, sum(`count`) risk_cnt '
         . 'from ' . badash_table('risk_report', '1day', $start, $end)
         . ' group by `key` order by risk_cnt limit ' . $limit;
+    $riskSql = 'select `key`, i(risk_cnt) risk_cnt from (' . $riskInner . ')';
 
-    $actionSql = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
-        . '`user` `key`, sum(i(`count`)) action_cnt '
+    $actionInner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . '`user` `key`, ' . badash_binary_sum('`count`') . ' action_cnt '
         . 'from ' . badash_table('action_collect', '1day', $start, $end)
         . ' group by `key` order by action_cnt limit ' . $limit;
+    $actionSql = 'select `key`, i(action_cnt) action_cnt from (' . $actionInner . ')';
 
     $riskRows = badash_rows(badash_sql(badash_query_id('profile_risk', array($start, $end, $limit)), $riskSql, false, array()));
     $actionRows = badash_rows(badash_sql(badash_query_id('profile_action', array($start, $end, $limit)), $actionSql, false, array()));
@@ -40,7 +42,7 @@ function badash_user_profile($params)
         if (!isset($merged[$key])) {
             $merged[$key] = array('key' => $key, 'risk_cnt' => 0, 'action_cnt' => 0);
         }
-        $merged[$key]['risk_cnt'] += isset($row['risk_cnt']) ? badash_num($row['risk_cnt']) : 0;
+        $merged[$key]['risk_cnt'] += isset($row['risk_cnt']) ? badash_i64($row['risk_cnt']) : 0;
     }
     foreach ($actionRows as $row) {
         $key = isset($row['key']) ? $row['key'] : '';
@@ -50,7 +52,7 @@ function badash_user_profile($params)
         if (!isset($merged[$key])) {
             $merged[$key] = array('key' => $key, 'risk_cnt' => 0, 'action_cnt' => 0);
         }
-        $merged[$key]['action_cnt'] += isset($row['action_cnt']) ? badash_num($row['action_cnt']) : 0;
+        $merged[$key]['action_cnt'] += isset($row['action_cnt']) ? badash_i64($row['action_cnt']) : 0;
     }
 
     $users = array();

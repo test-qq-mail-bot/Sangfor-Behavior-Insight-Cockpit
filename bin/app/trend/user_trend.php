@@ -15,9 +15,10 @@ function badash_user_trend($params)
     $period = badash_allowed(badash_param($params, 'period', '1hour'), array('5min', '1hour', '4hour'), '1hour');
     $table = badash_table('user_access_trend', $period, $start, $end);
 
-    $sql = 'select /* COLLECT:collector.date@core */ time_slice, log_type, '
+    $inner = 'select /* COLLECT:collector.date@core */ time_slice, log_type, '
         . 'max(usr_online_count) online_cnt, sum(usr_logon_count) logon_cnt '
         . 'from ' . $table . ' group by time_slice, log_type';
+    $sql = 'select i(time_slice) time_slice, i(online_cnt) online_cnt, i(logon_cnt) logon_cnt from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('user_trend', array($start, $end, $period)), $sql, false, array());
     if ($ret === null) {
@@ -31,7 +32,7 @@ function badash_user_trend($params)
         $series[$index] = array('time_slice' => $index, 'online_cnt' => 0, 'logon_cnt' => 0);
     }
     foreach ($rows as $row) {
-        $slice = (int)badash_i64set($row['time_slice']);
+        $slice = (int)badash_i64($row['time_slice']);
         if ($slice < 0 || $slice >= $slices) {
             continue;
         }

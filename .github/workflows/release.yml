@@ -61,6 +61,7 @@ jobs:
             --exclude='.git' \
             --exclude='.github' \
             --exclude='.gitignore' \
+            --exclude='AGENTS.md' \
             --exclude='build' \
             --exclude='dist' \
             --exclude='*.zip' \

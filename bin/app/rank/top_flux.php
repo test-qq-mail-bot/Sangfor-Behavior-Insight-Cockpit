@@ -25,10 +25,13 @@ function badash_top_flux($params)
         $table = badash_table('flux_duration_action', $period, $start, $end);
     }
 
-    $sql = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
-        . $field . ' `key`, sum(i(total_flux)) sort_flux, sum(i(up_flux)) up_flux, '
-        . 'sum(i(down_flux)) down_flux, sum(i(`count`)) cnt '
+    $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . $field . ' `key`, ' . badash_binary_sum('total_flux') . ' sort_flux, '
+        . badash_binary_sum('up_flux') . ' up_flux, '
+        . badash_binary_sum('down_flux') . ' down_flux, '
+        . badash_binary_sum('`count`') . ' cnt '
         . 'from ' . $table . ' group by `key` order by sort_flux limit ' . $limit;
+    $sql = 'select `key`, i(sort_flux) sort_flux, i(up_flux) up_flux, i(down_flux) down_flux, i(cnt) cnt from (' . $inner . ')';
 
     $query = badash_query_id('top_flux', array($start, $end, $period, $dim, $limit));
     $ret = badash_sql($query, $sql, false, array());
@@ -63,7 +66,9 @@ function badash_top_flux($params)
         }
     } else {
         foreach ($rows as $index => $row) {
-            $rows[$index]['name'] = $row['key'];
+            $groupKey = rtrim((string)$row['key'], '/');
+            $parts = $groupKey === '' ? array() : explode('/', $groupKey);
+            $rows[$index]['name'] = count($parts) > 0 ? end($parts) : (string)$row['key'];
         }
     }
 

@@ -15,9 +15,10 @@ function badash_flux_trend($params)
     $period = badash_allowed(badash_param($params, 'period', '1hour'), array('5min', '1hour', '4hour'), '1hour');
     $table = badash_table('user_flux_trend', $period, $start, $end);
 
-    $sql = 'select /* COLLECT:collector.date@core */ time_slice, '
+    $inner = 'select /* COLLECT:collector.date@core */ time_slice, '
         . 'sum(up_flux) up_flux, sum(down_flux) down_flux, sum(`count`) cnt '
         . 'from ' . $table . ' group by time_slice';
+    $sql = 'select i(time_slice) time_slice, i(up_flux) up_flux, i(down_flux) down_flux, i(cnt) cnt from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('flux_trend', array($start, $end, $period)), $sql, false, array());
     if ($ret === null) {
@@ -37,7 +38,7 @@ function badash_flux_trend($params)
         );
     }
     foreach ($rows as $row) {
-        $slice = (int)badash_i64set($row['time_slice']);
+        $slice = (int)badash_i64($row['time_slice']);
         if ($slice < 0 || $slice >= $slices) {
             continue;
         }

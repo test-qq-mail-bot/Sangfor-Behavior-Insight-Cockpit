@@ -52,13 +52,27 @@ if (!function_exists('badash_reverse_app')) {
         }
         $config = call_user_func($instance->load);
         foreach ($users as $user) {
-            $name = call_user_func($instance->reverse, $config, $user, true);
+            $result[$user] = badash_short_user($user);
+            $name = call_user_func($instance->reverse, $config, badash_short_user($user), true);
             if (is_string($name) && $name !== '') {
                 $result[$user] = $name;
             }
         }
         call_user_func($instance->destroy, $config);
         return $result;
+    }
+
+    /**
+     * 中间表里的 user 是 /group1/group2/usr1 形式，反查显示名时只需要最后一段用户名。
+     */
+    function badash_short_user($user)
+    {
+        $user = rtrim((string)$user, '/');
+        if ($user === '') {
+            return (string)$user;
+        }
+        $parts = explode('/', $user);
+        return end($parts);
     }
 
     /**

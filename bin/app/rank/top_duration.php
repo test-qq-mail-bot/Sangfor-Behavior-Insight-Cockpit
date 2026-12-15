@@ -15,11 +15,13 @@ function badash_top_duration($params)
     list($start, $end) = badash_date_range($params);
     $limit = badash_int($params, 'limit', 10, 1, 500);
 
-    $sql = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
-        . '`user` `key`, serv, sum(i(seconds)) seconds, sum(i(up_flux)) up_flux, '
-        . 'sum(i(down_flux)) down_flux '
+    $inner = 'select /* COLLECT:collector.date@core */ /* ORDER:int64_desc */ '
+        . '`user` `key`, serv, ' . badash_binary_sum('seconds') . ' seconds, '
+        . badash_binary_sum('up_flux') . ' up_flux, '
+        . badash_binary_sum('down_flux') . ' down_flux '
         . 'from ' . badash_table('user_serv_duration', '1day', $start, $end)
         . ' group by `key`, serv order by seconds limit ' . $limit;
+    $sql = 'select `key`, serv, i(seconds) seconds, i(up_flux) up_flux, i(down_flux) down_flux from (' . $inner . ')';
 
     $ret = badash_sql(badash_query_id('top_duration', array($start, $end, $limit)), $sql, false, array());
     if ($ret === null) {
