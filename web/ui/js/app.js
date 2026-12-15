@@ -61,6 +61,26 @@
         return text;
     }
 
+    function formatLocalTime(date) {
+        var value = date || new Date();
+        return pad(value.getHours()) + ':' + pad(value.getMinutes()) + ':' + pad(value.getSeconds());
+    }
+
+    function formatLocalDateTime(date) {
+        var value = date || new Date();
+        return value.getFullYear() + '/' + pad(value.getMonth() + 1) + '/' + pad(value.getDate()) + ' ' + formatLocalTime(value);
+    }
+
+    function formatTrendLabel(slice, period) {
+        if (typeof slice === 'string' && slice.indexOf(':') !== -1) {
+            return slice;
+        }
+        var index = Math.max(0, parseInt(slice, 10) || 0);
+        var stepMinutes = period === '5min' ? 5 : period === '4hour' ? 240 : 60;
+        var minutes = index * stepMinutes;
+        return pad(Math.floor(minutes / 60) % 24) + ':' + pad(minutes % 60);
+    }
+
     function el(tag, cls, text) {
         var node = document.createElement(tag);
         if (cls) {
@@ -76,6 +96,35 @@
         while (node.firstChild) {
             node.removeChild(node.firstChild);
         }
+    }
+
+    var ICONS = {
+        grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+        bar: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        trend: '<path d="M3 17l6-6 4 4 8-9"/><path d="M17 6h4v4"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+        globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        code: '<path d="M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16"/>',
+        layers: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+        chat: '<path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 1 1 18 0z"/>',
+        message: '<path d="M4 5h16v12H8l-4 4V5z"/>',
+        device: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',
+        share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
+        shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
+        bug: '<rect x="8" y="7" width="8" height="11" rx="4"/><path d="M12 3v4M4 10h4M16 10h4M4 15h4M16 15h4M6 6l2 2M18 6l-2 2"/>',
+        alert: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17h.01"/>',
+        user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+        table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+        activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>'
+    };
+
+    function iconNode(name) {
+        var span = el('span', 'ico');
+        span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+            (ICONS[name] || ICONS.grid) + '</svg>';
+        return span;
     }
 
     function num(value) {
@@ -147,6 +196,14 @@
             return parseFloat((n / 60).toFixed(1)) + ' 分钟';
         }
         return Math.round(n) + ' 秒';
+    }
+
+    function chartCount(value) {
+        var n = Number(value);
+        if (!isFinite(n)) {
+            n = 0;
+        }
+        return Math.round(n).toLocaleString('zh-CN');
     }
 
     function params(extra) {
@@ -732,7 +789,9 @@
                 }
             }
             table.appendChild(tbody);
-            container.appendChild(table);
+            var tableScroll = el('div', 'table-scroll');
+            tableScroll.appendChild(table);
+            container.appendChild(tableScroll);
 
             var footer = el('div', 'table-footer');
             footer.id = container.id + '-footer';
@@ -839,9 +898,14 @@
         wrap.id = nextDomId('chart-' + state.active);
         var canvas = document.createElement('canvas');
         canvas.id = wrap.id + '-canvas';
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', type === 'bar' ? '柱状图，鼠标悬停可查看数值' : '折线图，鼠标悬停可查看数值');
         wrap.appendChild(canvas);
         container.appendChild(wrap);
         raf(function () {
+            if (!canvas.isConnected) {
+                return;
+            }
             if (type === 'bar') {
                 window.BadashChart.bar(canvas, payload, options);
             } else {
@@ -856,7 +920,8 @@
         }
         clear(container);
         for (var i = 0; i < items.length; i++) {
-            var chip = el('div', 'chip' + (items[i][0] === current ? ' active' : ''), items[i][1]);
+            var chip = el('button', 'chip' + (items[i][0] === current ? ' active' : ''), items[i][1]);
+            chip.type = 'button';
             chip.id = container.id + '-item-' + i;
             chip.setAttribute('data-value', items[i][0]);
             chip.onclick = (function (value) {
@@ -868,17 +933,22 @@
         }
     }
 
-    function addCard(container, label, value, sub) {
+    function addCard(container, label, value, sub, tone, icon) {
         if (!container.id) {
             container.id = nextDomId('cards-' + state.active);
         }
-        var card = el('div', 'card');
+        var card = el('div', 'card' + (tone ? ' tone-' + tone : ''));
         card.id = container.id + '-item-' + (container.childNodes.length + 1);
-        card.appendChild(el('div', 'label', label));
-        card.appendChild(el('div', 'value', value));
+        var iconBox = el('div', 'kpi-icon');
+        iconBox.appendChild(iconNode(icon || 'activity'));
+        card.appendChild(iconBox);
+        var body = el('div', 'kpi-body');
+        body.appendChild(el('div', 'label', label));
+        body.appendChild(el('div', 'value', value));
         if (sub) {
-            card.appendChild(el('div', 'sub', sub));
+            body.appendChild(el('div', 'sub', sub));
         }
+        card.appendChild(body);
         container.appendChild(card);
     }
 
@@ -888,25 +958,50 @@
     }
 
     function loadOverview(root) {
-        return request('app.overview.summary', params()).then(function (data) {
-            var s = section('概览', data.start + ' ~ ' + data.end);
+        var summaryReq = request('app.overview.summary', params());
+        var trendReq = request('app.trend.flux_trend', params({ period: '1hour' })).catch(function () {
+            return { rows: [] };
+        });
+        return Promise.all([summaryReq, trendReq]).then(function (results) {
+            var data = results[0];
+            var trend = results[1] || {};
+            var s = section('核心指标', toDash(data.start) + ' ~ ' + toDash(data.end));
             var cards = el('div', 'cards');
-            addCard(cards, '总流量', bytes(data.flux), '上下行合计');
-            addCard(cards, '上行流量', bytes(data.up_flux));
-            addCard(cards, '下行流量', bytes(data.down_flux));
-            addCard(cards, '活跃用户', num(data.user_cnt));
-            addCard(cards, '行为次数', num(data.event_cnt));
-            addCard(cards, '访问域名', num(data.domain_cnt));
-            addCard(cards, '风险次数', num(data.risk_cnt));
+            addCard(cards, '总流量', bytes(data.flux), '上行 ' + bytes(data.up_flux) + ' · 下行 ' + bytes(data.down_flux), 'blue', 'activity');
+            addCard(cards, '活跃用户', num(data.user_cnt), '覆盖全部组织组', 'teal', 'users');
+            addCard(cards, '行为次数', num(data.event_cnt), '近 7 天累计事件', 'violet', 'layers');
+            addCard(cards, '访问域名', num(data.domain_cnt), '独立域名数量', 'amber', 'globe');
+            addCard(cards, '风险次数', num(data.risk_cnt), '涉及风险终端与行为', 'rose', 'shield');
             s.body.appendChild(cards);
             root.appendChild(s.node);
+
+            var rows = trend.rows || [];
+            if (rows.length > 0) {
+                var chartSection = section('近 24 小时流速趋势', '按 1 小时粒度统计');
+                renderChart(chartSection.body, 'line', {
+                    labels: rows.map(function (row) {
+                        return formatTrendLabel(row.time_slice, '1hour');
+                    }),
+                    series: [
+                        {
+                            name: '上行流量',
+                            data: rows.map(function (row) { return Number(row.up_flux) || 0; })
+                        },
+                        {
+                            name: '下行流量',
+                            data: rows.map(function (row) { return Number(row.down_flux) || 0; })
+                        }
+                    ]
+                }, { formatValue: chartBytes });
+                root.appendChild(chartSection.node);
+            }
         }).catch(function (error) {
             fail(root, error.message);
         });
     }
 
     function loadFlux(root) {
-        var s = section('流量 TOP 排行', 'flux_duration_action / group_flux_midtable');
+        var s = section('流量排行', '按总流量降序展示');
         var chipBar = el('div', 'chips');
         var body = el('div');
         s.body.appendChild(chipBar);
@@ -943,7 +1038,7 @@
                 if (dim === 'group') {
                     columns.unshift({ key: 'key', label: '组标识' });
                 }
-                renderTable(holder, columns, rows);
+                renderTable(holder, columns, rows, { defaultSortKey: 'flux', defaultSortDir: 'desc' });
                 body.appendChild(holder);
             }).catch(function (error) {
                 if (current !== seq) {
@@ -957,7 +1052,7 @@
     }
 
     function loadDuration(root) {
-        var s = section('应用时长 TOP 排行', 'user_serv_duration');
+        var s = section('应用时长排行', '按使用时长降序展示');
         root.appendChild(s.node);
         return request('app.rank.top_duration', params()).then(function (data) {
             var rows = data.rows || [];
@@ -970,7 +1065,7 @@
                 { key: 'serv_name', label: '应用' },
                 { key: 'seconds', label: '时长', num: true, format: duration },
                 { key: 'flux', label: '流量', num: true, format: bytes }
-            ], rows);
+            ], rows, { defaultSortKey: 'seconds', defaultSortDir: 'desc' });
             s.body.appendChild(holder);
         }).catch(function (error) {
             fail(root, error.message);
@@ -1002,7 +1097,7 @@
                 clear(body);
                 var rows = data.rows || [];
                 var labels = rows.map(function (row) {
-                    return row.time_slice;
+                    return formatTrendLabel(row.time_slice, period);
                 });
                 renderChart(body, 'line', { labels: labels, series: seriesBuilder(rows) }, chartOptions);
             }).catch(function (error) {
@@ -1020,7 +1115,7 @@
         trendModule(
             root,
             '流速趋势',
-            'user_flux_trend',
+            '按所选时间粒度统计上下行流量',
             'app.trend.flux_trend',
             [['5min', '5 分钟'], ['1hour', '1 小时'], ['4hour', '4 小时']],
             '1hour',
@@ -1038,7 +1133,7 @@
         trendModule(
             root,
             '接入用户趋势',
-            'user_access_trend',
+            '在线与登录用户数随时间变化',
             'app.trend.user_trend',
             [['5min', '5 分钟'], ['1hour', '1 小时'], ['4hour', '4 小时']],
             '1hour',
@@ -1047,12 +1142,13 @@
                     { name: '在线用户', data: rows.map(function (row) { return row.online_cnt; }) },
                     { name: '登录用户', data: rows.map(function (row) { return row.logon_cnt; }) }
                 ];
-            }
+            },
+            { formatValue: chartCount }
         );
     }
 
     function loadDomain(root) {
-        var s = section('域名访问排行', 'domain_access');
+        var s = section('域名访问排行', '按访问流量降序展示');
         root.appendChild(s.node);
         return request('app.domain.access_rank', params()).then(function (data) {
             var rows = data.rows || [];
@@ -1066,7 +1162,7 @@
                 { key: 'cnt', label: '访问次数', num: true, format: num },
                 { key: 'seconds', label: '时长', num: true, format: duration },
                 { key: 'user_cnt', label: '用户数', num: true, format: num }
-            ], rows);
+            ], rows, { defaultSortKey: 'flux', defaultSortDir: 'desc' });
             s.body.appendChild(holder);
         }).catch(function (error) {
             fail(root, error.message);
@@ -1074,7 +1170,7 @@
     }
 
     function loadHttp(root) {
-        var s = section('HTTP 协议分析', 'http_flux_midtable');
+        var s = section('HTTP 协议分析', '按协议类型或文件类型统计');
         var chipBar = el('div', 'chips');
         var body = el('div');
         s.body.appendChild(chipBar);
@@ -1100,7 +1196,7 @@
                     { key: 'key', label: group === 'filetype' ? '文件类型' : '协议' },
                     { key: 'flux', label: '总流量', num: true, format: bytes },
                     { key: 'user_cnt', label: '用户数', num: true, format: num }
-                ], rows);
+                ], rows, { defaultSortKey: 'flux', defaultSortDir: 'desc' });
                 body.appendChild(holder);
             }).catch(function (error) {
                 clear(body);
@@ -1118,10 +1214,10 @@
             if (chartValue) {
                 renderChart(s.body, 'bar', rows.slice(0, 10).map(function (row) {
                     return { label: row[chartLabel || 'key'] || row.key, value: row[chartValue] };
-                }));
+                }), { formatValue: chartCount });
             }
             var holder = el('div');
-            renderTable(holder, columns, rows);
+            renderTable(holder, columns, rows, chartValue ? { defaultSortKey: chartValue, defaultSortDir: 'desc' } : undefined);
             s.body.appendChild(holder);
         }).catch(function (error) {
             fail(root, error.message);
@@ -1132,7 +1228,7 @@
         return simpleRankModule(
             root,
             '上网行为排行',
-            'action_collect',
+            '按访问行为类别统计',
             'app.behavior.action_rank',
             [
                 { key: 'key', label: '行为类别' },
@@ -1147,7 +1243,7 @@
         return simpleRankModule(
             root,
             '论坛热帖访问',
-            'web_bbs',
+            '论坛热帖访问排行',
             'app.behavior.bbs_rank',
             [
                 { key: 'title', label: '帖子标题' },
@@ -1163,7 +1259,7 @@
         return simpleRankModule(
             root,
             '即时通讯排行',
-            'im',
+            '即时通讯会话排行',
             'app.behavior.im_rank',
             [
                 { key: 'key', label: '通讯工具' },
@@ -1179,7 +1275,7 @@
         return simpleRankModule(
             root,
             '终端类型排行',
-            'term_type',
+            '按终端类型统计',
             'app.terminal.term_rank',
             [
                 { key: 'terminal_label', label: '终端类型', value: function (row) { return row.terminal_label || row.key; } },
@@ -1195,7 +1291,7 @@
         return simpleRankModule(
             root,
             '共享接入排行',
-            'share_access',
+            '共享终端接入排行',
             'app.terminal.share_rank',
             [
                 { key: 'user_name', label: '用户' },
@@ -1211,7 +1307,7 @@
         return simpleRankModule(
             root,
             '风险终端排行',
-            'risk_term',
+            '按风险类型与次数排行',
             'app.terminal.risk_rank',
             [
                 { key: 'key', label: '威胁名称' },
@@ -1227,7 +1323,7 @@
         return simpleRankModule(
             root,
             '网关杀毒排行',
-            'virus',
+            '网关杀毒命中排行',
             'app.terminal.virus_rank',
             [
                 { key: 'key', label: '病毒类型' },
@@ -1242,7 +1338,7 @@
         return simpleRankModule(
             root,
             '风险报表',
-            'risk_report',
+            '按风险类别与内容统计',
             'app.risk.risk_report',
             [
                 { key: 'risk_type', label: '风险类别' },
@@ -1284,7 +1380,7 @@
     }
 
     function loadImport(root) {
-        var s = section('JSON 数据导入', 'api.t_load@custom（文档 2.3）');
+        var s = section('JSON 数据导入', '导入说明与示例（文档 2.3）');
         root.appendChild(s.node);
 
         var grid = el('div', 'form-grid');
@@ -1329,7 +1425,7 @@
     }
 
     function loadView(root) {
-        var s = section('视图生成', 'api.t_view@custom（文档 2.4）');
+        var s = section('视图生成', '视图参数与示例（文档 2.4）');
         root.appendChild(s.node);
 
         var grid = el('div', 'form-grid');
@@ -1355,7 +1451,7 @@
         s.body.appendChild(grid);
 
         var actions = el('div', 'form-actions');
-        var submit = el('button', 'btn-ghost', '生成 DSL');
+        var submit = el('button', 'btn-ghost', '生成视图');
         var result = el('span', 'result');
         actions.appendChild(submit);
         actions.appendChild(result);
@@ -1373,7 +1469,7 @@
             result.className = 'result';
             result.textContent = '生成中...';
             request('app.data.view', payload).then(function (data) {
-                result.textContent = 'DSL 已生成：' + (data.dsl || '');
+                result.textContent = '视图已生成：' + (data.dsl || '');
             }).catch(function (error) {
                 result.className = 'result error';
                 result.textContent = '生成失败：' + error.message;
@@ -1382,13 +1478,13 @@
     }
 
     function loadMeta(root) {
-        var s = section('可查询的 mdd 中间表', '文档 2.1.5，点击查看表结构');
+        var s = section('可查询的中间表', '文档 2.1.5，点击查看表结构');
         var body = el('div');
         body.id = s.id + '-list-content';
         s.body.appendChild(body);
         root.appendChild(s.node);
 
-        var schemaSection = section('表结构', 'desc <table>');
+        var schemaSection = section('表结构', '查看字段与类型');
         schemaSection.node.style.display = 'none';
         root.appendChild(schemaSection.node);
 
@@ -1436,44 +1532,153 @@
     }
 
     var modules = [
-        { id: 'overview', title: '概览', load: loadOverview },
-        { id: 'flux', title: '流量排行', load: loadFlux },
-        { id: 'duration', title: '时长排行', load: loadDuration },
-        { id: 'flux-trend', title: '流速趋势', load: loadFluxTrend },
-        { id: 'user-trend', title: '用户趋势', load: loadUserTrend },
-        { id: 'domain', title: '域名访问', load: loadDomain },
-        { id: 'http', title: 'HTTP 分析', load: loadHttp },
-        { id: 'behavior', title: '上网行为', load: loadBehavior },
-        { id: 'bbs', title: '论坛热帖', load: loadBbs },
-        { id: 'im', title: '即时通讯', load: loadIm },
-        { id: 'terminal', title: '终端类型', load: loadTerminal },
-        { id: 'share', title: '共享接入', load: loadShare },
-        { id: 'risk', title: '风险终端', load: loadRisk },
-        { id: 'virus', title: '网关杀毒', load: loadVirus },
-        { id: 'risk-report', title: '风险报表', load: loadRiskReport },
-        { id: 'profile', title: '人员画像', load: loadProfile },
-        { id: 'import', title: '数据导入', load: loadImport },
-        { id: 'view', title: '视图生成', load: loadView },
-        { id: 'meta', title: '表结构', load: loadMeta }
+        { id: 'overview', title: '概览', eyebrow: '数据总览', subtitle: '行为感知系统 · 近 7 天关键指标与流量趋势', icon: 'grid', load: loadOverview },
+        { id: 'flux', title: '流量排行', eyebrow: '流量分析', subtitle: '按用户或组织组查看总流量、上下行与行为次数排行', icon: 'bar', load: loadFlux },
+        { id: 'duration', title: '时长排行', eyebrow: '流量分析', subtitle: '应用使用时长排行与流量对照', icon: 'clock', load: loadDuration },
+        { id: 'flux-trend', title: '流速趋势', eyebrow: '流量分析', subtitle: '按 5 分钟 / 1 小时 / 4 小时统计上下行流量趋势', icon: 'trend', load: loadFluxTrend },
+        { id: 'user-trend', title: '用户趋势', eyebrow: '流量分析', subtitle: '在线用户与登录用户随时间的变化趋势', icon: 'users', load: loadUserTrend },
+        { id: 'domain', title: '域名访问', eyebrow: '应用与域名', subtitle: '域名访问流量、次数、时长与用户覆盖排行', icon: 'globe', load: loadDomain },
+        { id: 'http', title: 'HTTP 分析', eyebrow: '应用与域名', subtitle: '按协议类型或文件类型统计 HTTP 流量', icon: 'code', load: loadHttp },
+        { id: 'behavior', title: '上网行为', eyebrow: '应用与域名', subtitle: '访问行为类别次数与用户覆盖排行', icon: 'layers', load: loadBehavior },
+        { id: 'bbs', title: '论坛热帖', eyebrow: '应用与域名', subtitle: '论坛热帖访问排行与分类统计', icon: 'chat', load: loadBbs },
+        { id: 'im', title: '即时通讯', eyebrow: '应用与域名', subtitle: '即时通讯工具会话次数与用户数排行', icon: 'message', load: loadIm },
+        { id: 'terminal', title: '终端类型', eyebrow: '终端与风险', subtitle: '接入终端类型与数量分布', icon: 'device', load: loadTerminal },
+        { id: 'share', title: '共享接入', eyebrow: '终端与风险', subtitle: '共享接入用户与共享终端数排行', icon: 'share', load: loadShare },
+        { id: 'risk', title: '风险终端', eyebrow: '终端与风险', subtitle: '风险终端威胁名称、风险类型与次数排行', icon: 'shield', load: loadRisk },
+        { id: 'virus', title: '网关杀毒', eyebrow: '终端与风险', subtitle: '网关杀毒威胁类型与命中次数排行', icon: 'bug', load: loadVirus },
+        { id: 'risk-report', title: '风险报表', eyebrow: '终端与风险', subtitle: '风险类别、风险内容与涉及用户统计', icon: 'alert', load: loadRiskReport },
+        { id: 'profile', title: '人员画像', eyebrow: '终端与风险', subtitle: '风险权重 = 风险次数 × 3 + 行为次数', icon: 'user', load: loadProfile },
+        { id: 'import', title: '数据导入', eyebrow: '工具', subtitle: '导入扩展数据并写入自定义表', icon: 'upload', load: loadImport },
+        { id: 'view', title: '视图生成', eyebrow: '工具', subtitle: '生成可保存的查询视图', icon: 'code', load: loadView },
+        { id: 'meta', title: '表结构', eyebrow: '工具', subtitle: '查看可查询的中间表与字段结构', icon: 'table', load: loadMeta }
     ];
 
+    var navGroups = [
+        { title: '总览', items: ['overview'] },
+        { title: '流量分析', items: ['flux', 'duration', 'flux-trend', 'user-trend'] },
+        { title: '应用与域名', items: ['domain', 'http', 'behavior', 'bbs', 'im'] },
+        { title: '终端与风险', items: ['terminal', 'share', 'risk', 'virus', 'risk-report', 'profile'] },
+        { title: '工具', items: ['import', 'view', 'meta'] }
+    ];
+
+    function moduleById(id) {
+        for (var i = 0; i < modules.length; i++) {
+            if (modules[i].id === id) {
+                return modules[i];
+            }
+        }
+        return null;
+    }
+
+    function closeSidebar() {
+        var appEl = document.getElementById('app');
+        if (appEl) {
+            appEl.classList.remove('sidebar-open');
+        }
+    }
+
+    var statusMode = 'ok';
+    var clockTimer = null;
+
+    function updateClock() {
+        if (!statusEl) {
+            return;
+        }
+        var now = formatLocalTime();
+        var text = '本地时间 ' + now;
+        if (statusMode === 'loading') {
+            text = '加载中 · ' + now;
+        } else if (statusMode === 'error') {
+            text = '数据异常 · ' + now;
+        }
+        statusEl.textContent = text;
+        statusEl.className = 'status' + (statusMode === 'error' ? ' error' : '');
+    }
+
+    function startClock() {
+        updateClock();
+        if (!clockTimer) {
+            clockTimer = window.setInterval(updateClock, 1000);
+        }
+    }
+
     function setStatus(text, isError) {
-        statusEl.textContent = text || '';
-        statusEl.className = 'status' + (isError ? ' error' : '');
+        var isLoading = text === '加载中...';
+        statusMode = isError ? 'error' : (isLoading ? 'loading' : 'ok');
+        updateClock();
+        var dot = document.getElementById('sync-dot');
+        var title = document.getElementById('sync-title');
+        var time = document.getElementById('sync-time');
+        if (isError) {
+            if (dot) {
+                dot.classList.add('error');
+            }
+            if (title) {
+                title.textContent = '数据加载异常';
+            }
+            if (time) {
+                time.textContent = text || '请稍后重试';
+            }
+            return;
+        }
+        if (dot) {
+            dot.classList.remove('error');
+        }
+        if (isLoading) {
+            if (title) {
+                title.textContent = '正在加载数据';
+            }
+            if (time) {
+                time.textContent = '正在同步数据';
+            }
+            return;
+        }
+        if (title) {
+            title.textContent = '数据同步正常';
+        }
+        if (time) {
+            time.textContent = '最近更新 ' + formatLocalTime();
+        }
+        var generated = document.getElementById('generated-at');
+        if (generated) {
+            generated.textContent = '生成时间：' + formatLocalDateTime();
+        }
     }
 
     function renderTabs() {
         var tabs = document.getElementById('tabs');
+        if (!tabs) {
+            return;
+        }
         clear(tabs);
-        for (var i = 0; i < modules.length; i++) {
-            var tab = el('div', 'tab' + (modules[i].id === state.active ? ' active' : ''), modules[i].title);
-            tab.id = 'tab-' + modules[i].id;
-            tab.onclick = (function (module) {
-                return function () {
-                    activate(module);
-                };
-            })(modules[i]);
-            tabs.appendChild(tab);
+        for (var g = 0; g < navGroups.length; g++) {
+            var group = el('div', 'nav-group');
+            group.appendChild(el('div', 'nav-section', navGroups[g].title));
+            for (var j = 0; j < navGroups[g].items.length; j++) {
+                var module = moduleById(navGroups[g].items[j]);
+                if (!module) {
+                    continue;
+                }
+                var tab = el('button', 'nav-item' + (module.id === state.active ? ' active' : ''));
+                tab.type = 'button';
+                tab.id = 'tab-' + module.id;
+                tab.setAttribute('data-module', module.id);
+                tab.appendChild(iconNode(module.icon));
+                tab.appendChild(el('span', '', module.title));
+                tab.onclick = (function (item) {
+                    return function () {
+                        closeSidebar();
+                        activate(item);
+                    };
+                })(module);
+                group.appendChild(tab);
+            }
+            tabs.appendChild(group);
+        }
+        var currentTitle = document.getElementById('current-title');
+        var activeModule = moduleById(state.active);
+        if (currentTitle && activeModule) {
+            currentTitle.textContent = activeModule.title;
         }
     }
 
@@ -1484,11 +1689,21 @@
         state.active = module.id;
         renderTabs();
         clear(panel);
-        var view = el('div', 'view');
-        view.id = 'view-' + module.id;
         var loading = el('div', 'loading', '加载中...');
         loading.id = 'loading-' + module.id;
         panel.appendChild(loading);
+        var view = el('div', 'view');
+        view.id = 'view-' + module.id;
+        var heading = el('div', 'page-heading');
+        var headingText = el('div');
+        headingText.appendChild(el('span', 'eyebrow', module.eyebrow || '模块'));
+        headingText.appendChild(el('h1', '', module.title));
+        headingText.appendChild(el('p', '', module.subtitle || ''));
+        heading.appendChild(headingText);
+        var meta = el('div', 'heading-meta');
+        meta.appendChild(el('span', 'pill', '数据范围：' + toDash(state.start) + ' ~ ' + toDash(state.end)));
+        heading.appendChild(meta);
+        view.appendChild(heading);
         panel.appendChild(view);
         setStatus('加载中...', false);
         var done = function () {
@@ -1501,7 +1716,7 @@
             result.then(function () {
                 done();
                 if (current === activateSeq) {
-                    setStatus('已更新 ' + new Date().toLocaleTimeString('zh-CN'), false);
+                    setStatus('已更新', false);
                 }
             }).catch(function (error) {
                 done();
@@ -1512,7 +1727,7 @@
         } else {
             done();
             if (current === activateSeq) {
-                setStatus('已更新 ' + new Date().toLocaleTimeString('zh-CN'), false);
+                setStatus('已更新', false);
             }
         }
     }
@@ -1542,16 +1757,29 @@
         var start = new Date(end.getTime() - 6 * 86400000);
         document.getElementById('start-date').value = toInputDate(start);
         document.getElementById('end-date').value = toInputDate(end);
-        document.getElementById('generated-at').textContent = '生成时间：' + new Date().toLocaleString('zh-CN');
+        document.getElementById('generated-at').textContent = '生成时间：' + formatLocalDateTime();
+        startClock();
 
         readFilters();
         renderTabs();
 
+        var appEl = document.getElementById('app');
+        var menuBtn = document.getElementById('menu-toggle');
+        var overlay = document.getElementById('sidebar-overlay');
+        if (menuBtn) {
+            menuBtn.onclick = function () {
+                if (appEl) {
+                    appEl.classList.toggle('sidebar-open');
+                }
+            };
+        }
+        if (overlay) {
+            overlay.onclick = closeSidebar;
+        }
+
         document.getElementById('refresh').onclick = function () {
             readFilters();
-            activate(modules.filter(function (item) {
-                return item.id === state.active;
-            })[0] || modules[0]);
+            activate(moduleById(state.active) || modules[0]);
         };
 
         activate(modules[0]);

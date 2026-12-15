@@ -71,8 +71,8 @@ cus_insight/
     ├── index.html              前端入口
     ├── build.conf              构建配置（copy）
     ├── css/app.css
-    ├── js/chart.js             纯 Canvas 图表（无第三方依赖）
-    ├── js/app.js               单页多 Tab 看板
+    ├── js/chart.js             纯 Canvas 图表（无第三方依赖，支持悬停十字线与数值 Tooltip）
+    ├── js/app.js               单页多模块看板（侧边分组导航、实时本地时钟、中文提示）
     └── img/logo.png、app_bg.jpg、preview-1~3.png
 ```
 
