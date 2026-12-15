@@ -1029,7 +1029,7 @@
                 }), { formatValue: chartBytes });
                 var holder = el('div');
                 var columns = [
-                    { key: 'name', label: '名称' },
+                    { key: 'name', label: dim === 'group' ? '组名' : '用户' },
                     { key: 'flux', label: '总流量', num: true, format: bytes },
                     { key: 'up_flux', label: '上行', num: true, format: bytes },
                     { key: 'down_flux', label: '下行', num: true, format: bytes },

@@ -37,7 +37,7 @@
 其他能力：
 
 - 应用 id 反查：`api.core.result.reverse.app`（文档 2.2.1）
-- 用户显示名反查：`api.core.result.reverse.user`（文档 2.2.2）
+- 用户显示名反查：`api.core.result.reverse.user`（文档 2.2.2；省略第三个参数返回 `用户名(显示名)` 展示串）
 - SQL 语法遵循文档 2.1.4：`limit` TOPN、`group by`/`having`、`/* COLLECT: */`、`/* ORDER:int64_desc */`、
   `i()`/`b()`/`distinct_count`/`top_detail`/`ts_h` 等 UDF
 - 大结果集可改用 `mdd=true` + `api.slice_utils@custom`（`badash_sql()` 已预留 `mdd` 参数；当前接口结果集较小，

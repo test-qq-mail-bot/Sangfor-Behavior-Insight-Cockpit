@@ -9,7 +9,7 @@
     "description": "A full-featured dashboard built on mdd midtables of the Behavior Awareness System: traffic and duration ranking, flow trend, domain and HTTP protocol analysis, web behavior, terminal access, risk terminals and user profile. Supports JSON import, view generation and schema inspection.",
     "author": "cus_insight team",
     "size": "180K",
-    "last_modify": "2026-12-15 16:23:13",
+    "last_modify": "2026-12-15 16:43:05",
     "logo": "./img/logo.png",
     "background": "./img/app_bg.jpg",
     "color": "#3b82f6",
@@ -21,6 +21,8 @@
     ],
     "history": [],
     "update_log": [
+        "20261215-V3: fix user display-name reverse lookup falling back to the username; show users as username(display name), matching the log center",
+        "20261215-V3: rename the user-dimension traffic ranking column from Name to User",
         "20261215-V2: redesign UI with the Plan A Azure Light theme: grouped sidebar navigation, soft rounded cards, KPI icon cards, segmented controls, polished tables/charts and mobile drawer support",
         "20261215-V2: add hover crosshair and value tooltips to line charts (and tooltips to bar charts), fixing missing hover values",
         "20261215-V2: add a 24-hour flow trend chart to the overview page and horizontal scroll containers for tables",

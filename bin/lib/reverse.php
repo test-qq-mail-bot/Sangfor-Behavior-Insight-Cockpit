@@ -52,10 +52,15 @@ if (!function_exists('badash_reverse_app')) {
         }
         $config = call_user_func($instance->load);
         foreach ($users as $user) {
-            $result[$user] = badash_short_user($user);
-            $name = call_user_func($instance->reverse, $config, badash_short_user($user), true);
-            if (is_string($name) && $name !== '') {
-                $result[$user] = $name;
+            $username = badash_short_user($user);
+            $result[$user] = $username;
+            /*
+             * 平台在传入第三个参数 true 时返回数组，省略该参数时返回
+             * “用户名(显示名)”格式的字符串。
+             */
+            $label = call_user_func($instance->reverse, $config, $username);
+            if (is_string($label) && $label !== '') {
+                $result[$user] = $label;
             }
         }
         call_user_func($instance->destroy, $config);
